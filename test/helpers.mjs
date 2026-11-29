@@ -7,12 +7,12 @@ import { loadConfig } from '../tools/lib/config.mjs';
 
 export const REPO = fileURLToPath(new URL('..', import.meta.url));
 
-/** A temp repo with the real beak.config.yaml (optionally edited as text) and a copy of the example library. */
-export function tempRepo({ prefix = 'beak-', editConfig } = {}) {
+/** A temp repo with the real bowerbird.config.yaml (optionally edited as text) and a copy of the example library. */
+export function tempRepo({ prefix = 'bowerbird-', editConfig } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-  let config = fs.readFileSync(path.join(REPO, 'beak.config.yaml'), 'utf8');
+  let config = fs.readFileSync(path.join(REPO, 'bowerbird.config.yaml'), 'utf8');
   if (editConfig) config = editConfig(config);
-  fs.writeFileSync(path.join(dir, 'beak.config.yaml'), config);
+  fs.writeFileSync(path.join(dir, 'bowerbird.config.yaml'), config);
   fs.cpSync(path.join(REPO, 'library'), path.join(dir, 'library'), { recursive: true });
   return dir;
 }

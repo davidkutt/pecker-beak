@@ -15,7 +15,7 @@ const minimal = () => ({
 });
 
 function tempRepo(yamlText) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'beak-config-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bowerbird-config-'));
   if (yamlText !== undefined) fs.writeFileSync(path.join(dir, CONFIG_FILE), yamlText);
   return dir;
 }
@@ -35,7 +35,7 @@ test('the repo config loads cleanly', () => {
   });
 });
 
-test('the pi session (.pi/settings.json) only offers models from beak.config.yaml', () => {
+test('the pi session (.pi/settings.json) only offers models from bowerbird.config.yaml', () => {
   const { config } = loadConfig({ root: REPO, env: {} });
   const settings = JSON.parse(fs.readFileSync(path.join(REPO, '.pi', 'settings.json'), 'utf8'));
   const ids = Object.values(config.models).map((m) => `${m.provider}/${m.model}`);
@@ -60,16 +60,16 @@ test('partial sections merge with defaults', () => {
   assert.equal(config.loop.pass_threshold, DEFAULTS.loop.pass_threshold);
 });
 
-test('BEAK_RUNNER overrides runner', () => {
-  const { config, problems } = resolveConfig({ ...minimal(), runner: 'pi' }, { BEAK_RUNNER: 'fake' });
+test('BOWERBIRD_RUNNER overrides runner', () => {
+  const { config, problems } = resolveConfig({ ...minimal(), runner: 'pi' }, { BOWERBIRD_RUNNER: 'fake' });
   assert.deepEqual(problems, []);
   assert.equal(config.runner, 'fake');
-  assert.equal(config.runner_source, 'BEAK_RUNNER');
+  assert.equal(config.runner_source, 'BOWERBIRD_RUNNER');
 });
 
 test('invalid runner is reported with its source', () => {
-  const { problems } = resolveConfig(minimal(), { BEAK_RUNNER: 'gpt' });
-  assert.ok(problems.some((p) => p.includes('runner must be one of pi, fake') && p.includes('BEAK_RUNNER')));
+  const { problems } = resolveConfig(minimal(), { BOWERBIRD_RUNNER: 'gpt' });
+  assert.ok(problems.some((p) => p.includes('runner must be one of pi, fake') && p.includes('BOWERBIRD_RUNNER')));
 });
 
 test('roles resolve to the named model', () => {

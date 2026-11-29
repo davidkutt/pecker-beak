@@ -1,4 +1,4 @@
-// `beak review [draft]` and `beak status` (plan.md §5, §9). Reports only; they never change a file.
+// `bowerbird review [draft]` and `bowerbird status` (plan.md §5, §9). Reports only; they never change a file.
 // Their output follows the writer-view rules: holdout inputs show pass or fail, nothing more.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,7 +9,7 @@ import { draftChecks, draftRun, editedAfterLoop, findDraft, listDrafts } from '.
 import { loadLibrary } from './library.mjs';
 import { FINAL_FILE, formatRounds, loopStatus } from './loop.mjs';
 import { RUN_FILES, RUN_ID_RE, loadRun, outputPath } from './run.mjs';
-import { BeakError, command, fenced, plural, readDoc, readJson, relPath } from './util.mjs';
+import { BowerbirdError, command, fenced, plural, readDoc, readJson, relPath } from './util.mjs';
 
 const RECENT_RUNS = 10;
 
@@ -95,8 +95,8 @@ export function reviewReport({ config, draft }) {
   return out;
 }
 
-export const reviewCommand = command('review', 'Usage: beak review [draft]', async (args, io, { cwd = process.cwd(), env = process.env } = {}) => {
-  if (args.length > 1 || args.some((a) => a.startsWith('-'))) throw new BeakError('give at most one draft', 2);
+export const reviewCommand = command('review', 'Usage: bowerbird review [draft]', async (args, io, { cwd = process.cwd(), env = process.env } = {}) => {
+  if (args.length > 1 || args.some((a) => a.startsWith('-'))) throw new BowerbirdError('give at most one draft', 2);
   const { config } = loadConfig({ root: findRoot(cwd), env });
   let draft;
   if (args.length) draft = findDraft(config, args[0], cwd);
@@ -107,7 +107,7 @@ export const reviewCommand = command('review', 'Usage: beak review [draft]', asy
       return 0;
     }
     if (drafts.length > 1) {
-      io.out.write('drafts waiting for review (name one: beak review <draft>):\n');
+      io.out.write('drafts waiting for review (name one: bowerbird review <draft>):\n');
       for (const d of drafts) io.out.write(`  ${draftLine(d)}\n`);
       return 0;
     }
@@ -144,8 +144,8 @@ export function recentRuns(config, limit = RECENT_RUNS) {
   });
 }
 
-export const statusCommand = command('status', 'Usage: beak status', async (args, io, { cwd = process.cwd(), env = process.env } = {}) => {
-  if (args.length) throw new BeakError('takes no arguments', 2);
+export const statusCommand = command('status', 'Usage: bowerbird status', async (args, io, { cwd = process.cwd(), env = process.env } = {}) => {
+  if (args.length) throw new BowerbirdError('takes no arguments', 2);
   const { config } = loadConfig({ root: findRoot(cwd), env });
   const drafts = listDrafts(config);
   io.out.write(`Drafts waiting for review (${drafts.length}):\n`);

@@ -1,9 +1,9 @@
 ---
 id: "TODO: slug, same as the filename (e.g. formal-de)"
 type: tone
-version: 1                # set by beak save
+version: 1                # set by bowerbird save
 language: "TODO: de | en | …"
-updated: "TODO: YYYY-MM-DD" # set by beak save
+updated: "TODO: YYYY-MM-DD" # set by bowerbird save
 checks:
   output:
     banned: []

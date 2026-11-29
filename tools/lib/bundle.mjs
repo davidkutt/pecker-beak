@@ -1,4 +1,4 @@
-// `beak bundle key=value…` (plan.md §4 "Merging rules", §6): pick the run's blocks, merge their checks and
+// `bowerbird bundle key=value…` (plan.md §4 "Merging rules", §6): pick the run's blocks, merge their checks and
 // criteria into rubric.json, and write runs/<run-id>/ with bundle.md, rubric.json, meta.json and inputs.json.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,7 +7,7 @@ import { BLOCK_TYPES, CHECK_KEYS, isTodo } from './blocks.mjs';
 import { loadLibrary } from './library.mjs';
 import { formatFindings, lint } from './lint.mjs';
 import { RUN_FILES, libraryHash, roundDir } from './run.mjs';
-import { BeakError, command, fenced, localStamp, parseArgs, plural, readDoc, relPath, writeJson, writeText } from './util.mjs';
+import { BowerbirdError, command, fenced, localStamp, parseArgs, plural, readDoc, relPath, writeJson, writeText } from './util.mjs';
 
 export const BUNDLE_KEYS = Object.freeze(['task', 'customer', 'industry', 'tone', 'scenario', 'context', 'tester', 'judge']);
 /** Order of blocks in bundle.md, rubric.json and meta.json. Context blocks come last. */
@@ -15,7 +15,7 @@ export const BLOCK_ORDER = Object.freeze(['task', 'customer', 'industry', 'tone'
 /** Single-value fields (language): the most specific block wins. */
 export const PRECEDENCE = Object.freeze(['scenario', 'customer', 'industry', 'tone', 'task']);
 
-const USAGE = 'Usage: beak bundle task=<id> [customer=<id>] [industry=<id>] [tone=<id>] [scenario=<id>] [context=<id>,<id>] [tester=<model>] [judge=<model>]';
+const USAGE = 'Usage: bowerbird bundle task=<id> [customer=<id>] [industry=<id>] [tone=<id>] [scenario=<id>] [context=<id>,<id>] [tester=<model>] [judge=<model>]';
 
 // ---------------------------------------------------------------------------------------------------------
 // Which blocks a run uses
@@ -233,7 +233,7 @@ export function resolveLanguage(picked) {
 // The whole plan for a run
 
 /**
- * Everything `beak bundle` decides, without writing anything.
+ * Everything `bowerbird bundle` decides, without writing anything.
  * Returns { problems, warnings, picked, variant, task, consumer, language, rubric, inputs, golden, models, args }.
  */
 export function planBundle({ config, library, values }) {
@@ -265,7 +265,7 @@ export function planBundle({ config, library, values }) {
   const findings = lint({ config }).findings.filter((f) => files.has(f.file));
   const errors = findings.filter((f) => f.level === 'error');
   if (errors.length) {
-    problems.push(`these blocks have lint errors; fix them first (beak lint):\n${formatFindings(errors).map((l) => `  ${l}`).join('\n')}`);
+    problems.push(`these blocks have lint errors; fix them first (bowerbird lint):\n${formatFindings(errors).map((l) => `  ${l}`).join('\n')}`);
     return { problems, warnings };
   }
   warnings.push(...formatFindings(findings));
@@ -428,7 +428,7 @@ export function renderBundle({ id, plan, meta }) {
   out.push('- Copy examples verbatim from the blocks below.');
   if (plan.golden) out.push(`- A golden prompt exists (${plan.golden.path}, below): keep its structure, swap the content.`);
   out.push('');
-  out.push('## Hard checks', '', 'Checked by `beak check`, not by the judge.', '');
+  out.push('## Hard checks', '', 'Checked by `bowerbird check`, not by the judge.', '');
   out.push('The prompt:');
   for (const l of describeChecks(rubric.checks.prompt, 'prompt')) out.push(`- ${l}`);
   out.push('', 'Every output of the consumer agent:');
@@ -489,15 +489,15 @@ function trimLines(lines) {
 
 export const bundleCommand = command('bundle', USAGE, async (args, io, { cwd = process.cwd(), env = process.env, now = new Date() } = {}) => {
   const { values, positional, problems } = parseArgs(args, { keys: BUNDLE_KEYS });
-  if (problems.length) throw new BeakError(problems[0], 2);
-  if (positional.length) throw new BeakError(`unexpected argument "${positional[0]}": use key=value, e.g. task=cold-email`, 2);
-  if (!values.task) throw new BeakError('task= is required, e.g. beak bundle task=cold-email customer=acme-pharma', 2);
+  if (problems.length) throw new BowerbirdError(problems[0], 2);
+  if (positional.length) throw new BowerbirdError(`unexpected argument "${positional[0]}": use key=value, e.g. task=cold-email`, 2);
+  if (!values.task) throw new BowerbirdError('task= is required, e.g. bowerbird bundle task=cold-email customer=acme-pharma', 2);
 
   const { config } = loadConfig({ root: findRoot(cwd), env });
   const library = loadLibrary(config.dirs.library, { root: config.root });
   const plan = planBundle({ config, library, values });
   if (plan.problems.length) {
-    for (const p of plan.problems) io.err.write(`beak bundle: ${p}\n`);
+    for (const p of plan.problems) io.err.write(`bowerbird bundle: ${p}\n`);
     io.err.write('no run created\n');
     return 1;
   }

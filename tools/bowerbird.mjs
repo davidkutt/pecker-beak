@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Beak CLI entry (plan.md §6). Commands are thin wrappers over tools/lib/*.mjs.
+// bowerbird CLI entry (plan.md §6). Commands are thin wrappers over tools/lib/*.mjs.
 // Exit codes: 0 ok, 1 failure, 2 usage error.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -57,7 +57,7 @@ export const COMMANDS = [
     detail:
       'Keys: task (required), customer, industry, tone, scenario, context (ids separated by commas), tester, judge.\n' +
       'A customer brings its industry and default tone unless they are given. tester/judge pick a model from\n' +
-      'beak.config.yaml for this run (default: roles:). Prints the run id on the first line.',
+      'bowerbird.config.yaml for this run (default: roles:). Prints the run id on the first line.',
     run: bundleCommand,
   },
   {
@@ -111,7 +111,7 @@ export const COMMANDS = [
     name: 'refine',
     usage: 'refine <run> [rounds=N] [notes…]',
     summary: 'More rounds on a stopped run; notes become a run-only criterion',
-    detail: 'Allows up to N more rounds (default loop.max_rounds). The notes become a [must] criterion for this run only\n(rubric_extra.json); beak approve offers to turn them into Done-when lines.',
+    detail: 'Allows up to N more rounds (default loop.max_rounds). The notes become a [must] criterion for this run only\n(rubric_extra.json); bowerbird approve offers to turn them into Done-when lines.',
     run: refineCommand,
   },
   {
@@ -165,10 +165,10 @@ export function helpText() {
   const MAX_USAGE = 34; // a longer usage goes on its own line
   const width = Math.max(...COMMANDS.map((c) => c.usage.length).filter((n) => n <= MAX_USAGE)) + 2;
   const lines = [
-    'beak: compose prompts from versioned blocks, test them in a quality loop, approve and route them',
+    'bowerbird: compose prompts from versioned blocks, test them in a quality loop, approve and route them',
     '',
-    'Usage: beak <command> [args]',
-    '       beak <command> --help',
+    'Usage: bowerbird <command> [args]',
+    '       bowerbird <command> --help',
   ];
   for (const c of COMMANDS) {
     if (c.group) lines.push('', c.group);
@@ -183,8 +183,8 @@ export function helpText() {
     '  -v, --version  Show the version',
     '',
     'Environment',
-    '  BEAK_RUNNER    Overrides `runner:` in beak.config.yaml (pi | fake)',
-    '  BEAK_FAKE_DIR  Canned responses for the fake runner (default: test/fixtures/fake)',
+    '  BOWERBIRD_RUNNER    Overrides `runner:` in bowerbird.config.yaml (pi | fake)',
+    '  BOWERBIRD_FAKE_DIR  Canned responses for the fake runner (default: test/fixtures/fake)',
     '',
     'Plan and contracts: plan.md',
   );
@@ -205,22 +205,22 @@ export async function main(argv, io = { out: process.stdout, err: process.stderr
 
   const cmd = COMMANDS.find((c) => c.name === first);
   if (!cmd) {
-    io.err.write(`beak: unknown command "${first}". Run "beak --help" for the list.\n`);
+    io.err.write(`bowerbird: unknown command "${first}". Run "bowerbird --help" for the list.\n`);
     return EXIT_USAGE;
   }
   if (rest.includes('-h') || rest.includes('--help')) {
-    io.out.write(`Usage: beak ${cmd.usage}\n\n${cmd.summary}\n${cmd.detail ? `${cmd.detail}\n` : ''}`);
+    io.out.write(`Usage: bowerbird ${cmd.usage}\n\n${cmd.summary}\n${cmd.detail ? `${cmd.detail}\n` : ''}`);
     return EXIT_OK;
   }
   if (!cmd.run) {
-    io.err.write(`beak ${cmd.name}: not built yet (planned for ${cmd.milestone}, see plan.md §13)\n`);
+    io.err.write(`bowerbird ${cmd.name}: not built yet (planned for ${cmd.milestone}, see plan.md §13)\n`);
     return EXIT_FAIL;
   }
   return cmd.run(rest, io);
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  // A reader that stops early (`beak bundle … | head -1`) is not an error.
+  // A reader that stops early (`bowerbird bundle … | head -1`) is not an error.
   process.stdout.on('error', (err) => {
     if (err.code === 'EPIPE') process.exit(process.exitCode ?? 0);
     throw err;
@@ -230,7 +230,7 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import
       process.exitCode = code;
     },
     (err) => {
-      process.stderr.write(`beak: ${err.message}\n`);
+      process.stderr.write(`bowerbird: ${err.message}\n`);
       process.exitCode = EXIT_FAIL;
     },
   );

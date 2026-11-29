@@ -1,6 +1,6 @@
 # pi runtime notes
 
-What Beak relies on in pi, checked against the real thing (plan.md §2, Milestone 0).
+What bowerbird relies on in pi, checked against the real thing (plan.md §2, Milestone 0).
 
 - **Verified on:** `@earendil-works/pi-coding-agent` **1.5.0**, Node 22.23, 2026-11-06.
 - The old `@mariozechner/pi-coding-agent` (last 0.73.1) is deprecated on npm ("please use @earendil-works/pi-coding-agent instead going forward").
@@ -10,12 +10,12 @@ What Beak relies on in pi, checked against the real thing (plan.md §2, Mileston
 
 | Assumption | Result | Notes |
 |---|---|---|
-| pi loads `AGENTS.md` from the working directory | ✅ yes, and more | Also loads it from **every parent directory** and from the user's agent dir (`~/.pi/agent/AGENTS.md`). It loads **without project trust**. Only the first of `AGENTS.override.md`, `AGENTS.md`, `AGENTS.MD`, `CLAUDE.md`, `CLAUDE.MD` is read per directory, so pi never sees Beak's `CLAUDE.md` (verified). |
+| pi loads `AGENTS.md` from the working directory | ✅ yes, and more | Also loads it from **every parent directory** and from the user's agent dir (`~/.pi/agent/AGENTS.md`). It loads **without project trust**. Only the first of `AGENTS.override.md`, `AGENTS.md`, `AGENTS.MD`, `CLAUDE.md`, `CLAUDE.MD` is read per directory, so pi never sees bowerbird's `CLAUDE.md` (verified). |
 | `.pi/prompts/<name>.md` become `/name` with `$1…`, `$@`, `description` | ✅ yes, needs trust | Also `$ARGUMENTS`, `${1:-default}`, `${@:N}`, `${@:N:L}`, and `argument-hint` frontmatter. Only direct `.md` children load. Arguments use shell-like quoting: `/hello key=value "two words"` expands `$@` to `key=value two words`. The quotes are consumed and `$@` re-joins with single spaces. |
 | `.pi/skills/<name>/SKILL.md` listed in the system prompt, loaded on demand | ✅ yes, needs trust | Agent Skills format. `name`: lowercase/digits/hyphens, ≤ 64 chars. `description`: ≤ 1024 chars, required (a skill without one is not loaded). Skills are only listed when the `read` (or `bash`) tool is enabled. `/skill:<name> [args]` forces loading. `disable-model-invocation: true` hides a skill from automatic selection. `.agents/skills/` is also discovered (cwd up to the repo root). |
 | `pi -p "<msg>"` runs once and exits; `--provider` / `--model` select the model | ✅ yes | Both `--model provider/id` and `--provider X --model id` work. Final assistant text goes to stdout. Exit code 0 on success. Exit code 1 on connection failure (`Connection error.` on stderr) or unknown model (`Model "…" not found`). stdout is empty on failure. |
 | A way to replace or append the system prompt for one run | ✅ yes | `--system-prompt <text\|path>` replaces it (a file path is read). `--append-system-prompt <text\|path>` appends and is repeatable. Also `.pi/SYSTEM.md` / `.pi/APPEND_SYSTEM.md` (need trust) and `~/.pi/agent/SYSTEM.md` / `APPEND_SYSTEM.md`. |
-| `--no-skills` / `--no-extensions` keep Beak's skills and AGENTS.md out | ⚠️ not enough on their own | `AGENTS.md` needs `--no-context-files`. The user's `~/.pi/agent/APPEND_SYSTEM.md` is still appended unless `--append-system-prompt` is passed (an empty string works). See the invocation below. |
+| `--no-skills` / `--no-extensions` keep bowerbird's skills and AGENTS.md out | ⚠️ not enough on their own | `AGENTS.md` needs `--no-context-files`. The user's `~/.pi/agent/APPEND_SYSTEM.md` is still appended unless `--append-system-prompt` is passed (an empty string works). See the invocation below. |
 
 ## What leaks into a "clean" run
 
@@ -28,16 +28,16 @@ Test-run cwd was `fakerepo/runs/r1` (inside a repo with all markers planted). Re
 | `+ --append-system-prompt ""` | only `<cwd>` |
 
 Things to know:
-- **`<cwd>` is always appended** to the system prompt (`<cwd>\n/abs/path\n</cwd>`). Only an extension could remove it. Beak runs test and judge calls from a fresh empty temp directory so this line says nothing about the repo.
-- **No `--flag=value` syntax.** `--append-system-prompt=` fails with `Unknown option`. Pass the value as a separate argument. Beak spawns pi with an argv array, so an empty string is just `""`.
+- **`<cwd>` is always appended** to the system prompt (`<cwd>\n/abs/path\n</cwd>`). Only an extension could remove it. bowerbird runs test and judge calls from a fresh empty temp directory so this line says nothing about the repo.
+- **No `--flag=value` syntax.** `--append-system-prompt=` fails with `Unknown option`. Pass the value as a separate argument. bowerbird spawns pi with an argv array, so an empty string is just `""`.
 - **Piped stdin** becomes the user message (it is prepended to any message arguments). This is the safe way to send multi-line test inputs or inputs starting with `-`. Trailing newlines are trimmed.
 - **Project trust** gates `.pi/settings.json`, `.pi/mcp.json`, `.pi/extensions|skills|prompts|themes`, `.pi/SYSTEM.md`, `.pi/APPEND_SYSTEM.md` and project `.agents/skills`. Print/JSON/RPC modes cannot prompt for trust. Without `--approve` or a saved decision they skip those resources (default `defaultProjectTrust: "ask"`). Context files (`AGENTS.md`) are **not** gated.
 
-## Invocations Beak uses
+## Invocations bowerbird uses
 
 ### Test and judge calls (runner `pi`, M4)
 
-Spawn from a fresh `fs.mkdtempSync(os.tmpdir() + '/beak-')` directory, with the user message on stdin:
+Spawn from a fresh `fs.mkdtempSync(os.tmpdir() + '/bowerbird-')` directory, with the user message on stdin:
 
 ```text
 pi -p
@@ -58,7 +58,7 @@ pi -p
 
 ### Operator session (interactive)
 
-Run `pi` from the repo root. The first time, pi asks whether to trust the folder. Answer yes, or run `/trust` to save the decision (saved in `~/.pi/agent/trust.json`), or start with `pi --approve`. Without trust, `/compose`, `/add` etc. and the Beak skills do not exist, though `AGENTS.md` still loads. The writer model comes from `.pi/settings.json` (GLM-5.3). Ctrl+P switches to DeepSeek V4 Flash and back. `/model` or `pi --model openrouter/deepseek/deepseek-v4-flash` also work.
+Run `pi` from the repo root. The first time, pi asks whether to trust the folder. Answer yes, or run `/trust` to save the decision (saved in `~/.pi/agent/trust.json`), or start with `pi --approve`. Without trust, `/compose`, `/add` etc. and the bowerbird skills do not exist, though `AGENTS.md` still loads. The writer model comes from `.pi/settings.json` (GLM-5.3). Ctrl+P switches to DeepSeek V4 Flash and back. `/model` or `pi --model openrouter/deepseek/deepseek-v4-flash` also work.
 
 ## Intake: `/add`, `/skill:` and plain chat (M2)
 
@@ -67,16 +67,16 @@ Checked on pi 1.5.0, 2026-11-07. Method: read `dist/core/prompt-templates.js` (`
 | Input | What the model received |
 |---|---|
 | `/add <text>` | The template with `$@` replaced by the **re-parsed** arguments: `"` and `'` are removed, and outside quotes every run of spaces and line breaks becomes one space. An apostrophe opens a quote that runs to the next `'` or the end. Sent `/add New customer: Globex, a "freight"   firm.⏎Examples are:⏎Hi Sam,⏎thanks!`, received `New customer: Globex, a freight firm. Examples are: Hi Sam, thanks!` |
-| `/skill:beak-intake <text>` | The skill body inside `<skill name="…" location="…">References are relative to <skill dir>. …</skill>`, then the text **unchanged** (only trimmed). Quotes, apostrophes, double spaces and line breaks arrived intact. |
-| a plain message | Unchanged. `beak-intake` is listed in the system prompt's `<available_skills>` (name, description, absolute path), and the model decides whether to read it. |
+| `/skill:bowerbird-intake <text>` | The skill body inside `<skill name="…" location="…">References are relative to <skill dir>. …</skill>`, then the text **unchanged** (only trimmed). Quotes, apostrophes, double spaces and line breaks arrived intact. |
+| a plain message | Unchanged. `bowerbird-intake` is listed in the system prompt's `<available_skills>` (name, description, absolute path), and the model decides whether to read it. |
 | any of these, without trust | `/add` is not expanded (the literal text is sent) and no skill is listed. |
 
-Consequences for Beak:
+Consequences for bowerbird:
 
-- **Examples never come through `/add`.** The template says so and tells the model to ask for examples as a plain message. For an explicit, lossless trigger use `/skill:beak-intake <text>`.
-- **A skill with invalid YAML frontmatter disappears silently.** An unquoted `description: … "New customer: …" …` is invalid YAML (`: ` inside a plain scalar). In print mode pi gave no warning: the skill was not listed, and `/skill:beak-intake` went through as plain text. pi parses frontmatter with the same `yaml` package Beak uses, so `test/pi-resources.test.mjs` parses every skill and template the same way and checks pi's name and description rules.
-- **Skill paths.** pi tells the model that paths in a skill are relative to the skill's folder. Beak's skills say explicitly that their paths are relative to the repo root.
-- **No date.** pi's system prompt contains no current date, so the model cannot be trusted with `updated:`. `beak save` sets it (and `version`).
+- **Examples never come through `/add`.** The template says so and tells the model to ask for examples as a plain message. For an explicit, lossless trigger use `/skill:bowerbird-intake <text>`.
+- **A skill with invalid YAML frontmatter disappears silently.** An unquoted `description: … "New customer: …" …` is invalid YAML (`: ` inside a plain scalar). In print mode pi gave no warning: the skill was not listed, and `/skill:bowerbird-intake` went through as plain text. pi parses frontmatter with the same `yaml` package bowerbird uses, so `test/pi-resources.test.mjs` parses every skill and template the same way and checks pi's name and description rules.
+- **Skill paths.** pi tells the model that paths in a skill are relative to the skill's folder. bowerbird's skills say explicitly that their paths are relative to the repo root.
+- **No date.** pi's system prompt contains no current date, so the model cannot be trusted with `updated:`. `bowerbird save` sets it (and `version`).
 
 ### Manual smoke test (M2 acceptance, needs a real model)
 
@@ -96,8 +96,8 @@ Consequences for Beak:
    Jana
    ```
 
-   Expected: it runs `beak find` for the customer, the industry and the tone; asks at most 3 questions; stages `library/_intake/globex-logistics.md` (plus a `logistics` industry stub); runs `beak save … --check`; shows the files; and on "yes" runs `beak save`. Then check that `node tools/beak.mjs lint` has no errors and that the example in `library/customers/globex-logistics.md` is byte for byte what you sent (apostrophe, dash, arrow, quotes, blank lines).
-3. Send: `Globex never wants prices in the first email.` Expected: `beak find Globex type=customer` shows `likely: …globex-logistics.md`. It asks whether that is the customer, or says it will update it. It stages an update and saves it as version 2. The example is unchanged.
+   Expected: it runs `bowerbird find` for the customer, the industry and the tone; asks at most 3 questions; stages `library/_intake/globex-logistics.md` (plus a `logistics` industry stub); runs `bowerbird save … --check`; shows the files; and on "yes" runs `bowerbird save`. Then check that `node tools/bowerbird.mjs lint` has no errors and that the example in `library/customers/globex-logistics.md` is byte for byte what you sent (apostrophe, dash, arrow, quotes, blank lines).
+3. Send: `Globex never wants prices in the first email.` Expected: `bowerbird find Globex type=customer` shows `likely: …globex-logistics.md`. It asks whether that is the customer, or says it will update it. It stages an update and saves it as version 2. The example is unchanged.
 4. Send `/add New tone: brisk English, short sentences`. It should work without examples. Then send `/add New customer: Initech, example: Hi Bob, it's me`. It should ask for the example again as a plain message.
 5. Record the outcome here (date, model, what deviated) and tick M2 in plan §13.
 
@@ -110,15 +110,15 @@ Consequences for Beak:
 **Not run yet** (no OpenRouter key in the build environment). To run it:
 
 1. In pi (trusted folder), send `/compose task=cold-email customer=acme-pharma`.
-2. Expected: it runs `beak bundle`, reads `bundle.md`, writes `round-0/prompt.md` and `changes.md`, then runs `test`, `check`, `judge`, `score` and `loop-status` for each round, revising only the top issues, until `STOP`, and then `beak finalize`. It never opens `inputs.json`, `judge.json` or `round-N/holdout/`.
+2. Expected: it runs `bowerbird bundle`, reads `bundle.md`, writes `round-0/prompt.md` and `changes.md`, then runs `test`, `check`, `judge`, `score` and `loop-status` for each round, revising only the top issues, until `STOP`, and then `bowerbird finalize`. It never opens `inputs.json`, `judge.json` or `round-N/holdout/`.
 3. Check `runs/<run>/round-*/judge.json`: the judge's evidence quotes are verbatim (`evidence_found: true` on passes), and `raw` holds valid JSON. If DeepSeek V4 Flash keeps failing validation, note the reply here.
 4. Record the outcome here (date, models, rounds, scores, what deviated) and tick M4 in plan §13.
 
 ## Models
 
-Beak uses **OpenRouter** (credentials: `OPENROUTER_API_KEY` or `/login` in pi). There are two models to pick from:
+bowerbird uses **OpenRouter** (credentials: `OPENROUTER_API_KEY` or `/login` in pi). There are two models to pick from:
 
-| Name in `beak.config.yaml` | pi provider | pi model id |
+| Name in `bowerbird.config.yaml` | pi provider | pi model id |
 |---|---|---|
 | `glm-5.3` | `openrouter` | `z-ai/glm-5.3` |
 | `deepseek-v4-flash` | `openrouter` | `deepseek/deepseek-v4-flash` |

@@ -1,9 +1,9 @@
-// Drafts (plan.md §9): drafts/<task>/<variant>.md, written by `beak finalize`, waiting for review.
+// Drafts (plan.md §9): drafts/<task>/<variant>.md, written by `bowerbird finalize`, waiting for review.
 import fs from 'node:fs';
 import path from 'node:path';
 import { runChecks } from './checks.mjs';
 import { RUN_FILES, loadRun } from './run.mjs';
-import { BeakError, cmp, readDoc, relPath, sha256 } from './util.mjs';
+import { BowerbirdError, cmp, readDoc, relPath, sha256 } from './util.mjs';
 
 export const REJECTED_DIR = '_rejected';
 
@@ -24,23 +24,23 @@ export function listDrafts(config) {
 
 /**
  * A draft from a path (drafts/cold-email/acme-pharma-formal-de.md) or "<task>/<variant>".
- * Returns { file, rel, data, body }. Throws BeakError if it does not exist or is not a draft.
+ * Returns { file, rel, data, body }. Throws BowerbirdError if it does not exist or is not a draft.
  */
 export function findDraft(config, arg, cwd = process.cwd()) {
-  if (!arg) throw new BeakError('name the draft, e.g. drafts/cold-email/acme-pharma-formal-de.md (beak status lists them)', 2);
+  if (!arg) throw new BowerbirdError('name the draft, e.g. drafts/cold-email/acme-pharma-formal-de.md (bowerbird status lists them)', 2);
   const withMd = arg.endsWith('.md') ? arg : `${arg}.md`;
   const candidates = [path.resolve(cwd, arg), path.resolve(cwd, withMd), path.join(config.dirs.drafts, withMd)];
   const file = candidates.find((f) => fs.existsSync(f) && fs.statSync(f).isFile());
-  if (!file) throw new BeakError(`no draft "${arg}" (drafts are drafts/<task>/<variant>.md; beak status lists them)`);
+  if (!file) throw new BowerbirdError(`no draft "${arg}" (drafts are drafts/<task>/<variant>.md; bowerbird status lists them)`);
   const rel = path.relative(config.dirs.drafts, file);
   if (rel.startsWith('..') || path.isAbsolute(rel) || rel.split(path.sep).length !== 2) {
-    throw new BeakError(`${relPath(config.root, file)} is not a draft: drafts are drafts/<task>/<variant>.md`);
+    throw new BowerbirdError(`${relPath(config.root, file)} is not a draft: drafts are drafts/<task>/<variant>.md`);
   }
-  if (rel.startsWith(`${REJECTED_DIR}${path.sep}`)) throw new BeakError(`${relPath(config.root, file)} was rejected already`);
+  if (rel.startsWith(`${REJECTED_DIR}${path.sep}`)) throw new BowerbirdError(`${relPath(config.root, file)} was rejected already`);
   const doc = readDoc(fs.readFileSync(file, 'utf8'));
-  if (!doc) throw new BeakError(`${relPath(config.root, file)} has no readable frontmatter; it was not written by beak finalize`);
+  if (!doc) throw new BowerbirdError(`${relPath(config.root, file)} has no readable frontmatter; it was not written by bowerbird finalize`);
   for (const key of ['task', 'variant', 'consumer', 'run']) {
-    if (typeof doc.data[key] !== 'string' || !doc.data[key]) throw new BeakError(`${relPath(config.root, file)}: frontmatter has no "${key}"`);
+    if (typeof doc.data[key] !== 'string' || !doc.data[key]) throw new BowerbirdError(`${relPath(config.root, file)}: frontmatter has no "${key}"`);
   }
   return { file, rel: relPath(config.root, file), ...doc };
 }

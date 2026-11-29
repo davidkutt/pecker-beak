@@ -1,8 +1,8 @@
 ---
-description: Add or update Beak library content (customer, industry, tone, scenario, task, context)
+description: Add or update bowerbird library content (customer, industry, tone, scenario, task, context)
 argument-hint: "<what to add, e.g. New customer: Acme Pharma, generics maker, formal German>"
 ---
-Read the beak-intake skill (.pi/skills/beak-intake/SKILL.md) and follow it for this request:
+Read the bowerbird-intake skill (.pi/skills/bowerbird-intake/SKILL.md) and follow it for this request:
 
 ${@:-(no text given: ask the user what to add)}
 

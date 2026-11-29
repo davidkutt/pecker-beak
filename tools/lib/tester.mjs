@@ -1,4 +1,4 @@
-// `beak test <run> <round>` (plan.md §6): one fresh runner call per test input, with the round's prompt as
+// `bowerbird test <run> <round>` (plan.md §6): one fresh runner call per test input, with the round's prompt as
 // the system prompt and the input as the user message. Visible outputs go to round-N/outputs/, holdout
 // outputs to round-N/holdout/ (judged, never shown to the writer).
 import fs from 'node:fs';
@@ -6,22 +6,22 @@ import path from 'node:path';
 import { findRoot, loadConfig } from './config.mjs';
 import { ROUND_FILES, clearAfter, holdoutLabel, loadRun, outputPath, parseRound, recordAttempt, roundDir } from './run.mjs';
 import { RunnerError, getRunner } from './runner.mjs';
-import { BeakError, command, relPath, sha256, writeJson, writeText } from './util.mjs';
+import { BowerbirdError, command, relPath, sha256, writeJson, writeText } from './util.mjs';
 
-const USAGE = 'Usage: beak test <run> <round>';
+const USAGE = 'Usage: bowerbird test <run> <round>';
 
 /**
  * Test one round. Returns the test.json object ({ ok, inputs: [{ id, holdout, ok, error? }] }).
- * Runner failures are recorded, not thrown; a missing prompt or a finished round is a BeakError.
+ * Runner failures are recorded, not thrown; a missing prompt or a finished round is a BowerbirdError.
  */
 export async function testRound({ config, run, round, runner }) {
   const dir = roundDir(run.dir, round);
   const promptFile = path.join(dir, ROUND_FILES.prompt);
   if (!fs.existsSync(promptFile) || !fs.readFileSync(promptFile, 'utf8').trim()) {
-    throw new BeakError(`${relPath(config.root, promptFile)} is missing or empty: write the round's prompt first`);
+    throw new BowerbirdError(`${relPath(config.root, promptFile)} is missing or empty: write the round's prompt first`);
   }
   if (fs.existsSync(path.join(dir, ROUND_FILES.scorecardJson))) {
-    throw new BeakError(`round ${round} is already scored; a new prompt goes into round-${round + 1}/`);
+    throw new BowerbirdError(`round ${round} is already scored; a new prompt goes into round-${round + 1}/`);
   }
   const prompt = fs.readFileSync(promptFile, 'utf8');
   clearAfter(run.dir, round, 'test');
@@ -42,7 +42,7 @@ export async function testRound({ config, run, round, runner }) {
   );
   const ok = results.every((r) => r.ok);
   const test = {
-    generator: 'beak test',
+    generator: 'bowerbird test',
     run: run.id,
     round,
     tester: model,
@@ -58,7 +58,7 @@ export async function testRound({ config, run, round, runner }) {
 }
 
 export const testCommand = command('test', USAGE, async (args, io, { cwd = process.cwd(), env = process.env, runner } = {}) => {
-  if (args.length !== 2) throw new BeakError('give the run id and the round number', 2);
+  if (args.length !== 2) throw new BowerbirdError('give the run id and the round number', 2);
   const round = parseRound(args[1]);
   const { config } = loadConfig({ root: findRoot(cwd), env });
   const run = loadRun(config, args[0], cwd);
@@ -71,9 +71,9 @@ export const testCommand = command('test', USAGE, async (args, io, { cwd = proce
     else io.out.write(`ok   ${name}: ${relPath(config.root, outputPath(run.dir, round, input))}\n`);
   }
   if (!test.ok) {
-    io.err.write(`beak test: the runner failed (tester ${test.tester.name}); run beak loop-status ${run.id} to see what to do\n`);
+    io.err.write(`bowerbird test: the runner failed (tester ${test.tester.name}); run bowerbird loop-status ${run.id} to see what to do\n`);
     return 1;
   }
-  io.out.write(`next: node tools/beak.mjs check ${run.id} ${round}\n`);
+  io.out.write(`next: node tools/bowerbird.mjs check ${run.id} ${round}\n`);
   return 0;
 });

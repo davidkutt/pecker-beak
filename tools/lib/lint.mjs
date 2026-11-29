@@ -1,4 +1,4 @@
-// `beak lint [path]` (plan.md §6): block format, ids that must exist, known consumers, TODO: markers.
+// `bowerbird lint [path]` (plan.md §6): block format, ids that must exist, known consumers, TODO: markers.
 import fs from 'node:fs';
 import path from 'node:path';
 import { SLUG_RE, loadConfig } from './config.mjs';
@@ -44,7 +44,7 @@ export function crossCheck(block, { byType, config }) {
   if (block.type === 'task') {
     const c = fm.consumer;
     if (typeof c === 'string' && !isTodo(c) && SLUG_RE.test(c) && !config.consumers.includes(c)) {
-      add('error', ['consumer'], `consumer "${c}" is not declared in beak.config.yaml (consumers: ${config.consumers.join(', ')})`);
+      add('error', ['consumer'], `consumer "${c}" is not declared in bowerbird.config.yaml (consumers: ${config.consumers.join(', ')})`);
     }
     ref('default_tone', 'tone');
     if (Array.isArray(fm.test_inputs)) {
@@ -55,7 +55,7 @@ export function crossCheck(block, { byType, config }) {
       });
       const n = fm.test_inputs.length;
       if (n > 0 && n < config.loop.test_inputs) {
-        add('warning', ['test_inputs'], `has ${n} test input${n === 1 ? '' : 's'}; beak.config.yaml loop.test_inputs is ${config.loop.test_inputs}`);
+        add('warning', ['test_inputs'], `has ${n} test input${n === 1 ? '' : 's'}; bowerbird.config.yaml loop.test_inputs is ${config.loop.test_inputs}`);
       }
     }
     if (typeof fm.golden === 'string' && fm.golden.trim() && !fs.existsSync(path.resolve(config.root, fm.golden))) {
@@ -80,12 +80,12 @@ export function summary(findings, files) {
   return `${n(files, 'file')} checked: ${n(errors, 'error')}, ${n(warnings, 'warning')}`;
 }
 
-/** CLI: beak lint [path]. Exit 1 if any error, 2 on bad usage. */
+/** CLI: bowerbird lint [path]. Exit 1 if any error, 2 on bad usage. */
 export async function lintCommand(args, io, { cwd = process.cwd(), env = process.env } = {}) {
   const unknown = args.filter((a) => a.startsWith('-'));
   const positional = args.filter((a) => !a.startsWith('-'));
   if (unknown.length || positional.length > 1) {
-    io.err.write(`beak lint: ${unknown.length ? `unknown option ${unknown[0]}` : 'give at most one path'}\nUsage: beak lint [path]\n`);
+    io.err.write(`bowerbird lint: ${unknown.length ? `unknown option ${unknown[0]}` : 'give at most one path'}\nUsage: bowerbird lint [path]\n`);
     return 2;
   }
   const { config, warnings } = loadConfig({ env });
@@ -94,11 +94,11 @@ export async function lintCommand(args, io, { cwd = process.cwd(), env = process
   if (positional[0]) {
     target = path.resolve(cwd, positional[0]);
     if (!fs.existsSync(target)) {
-      io.err.write(`beak lint: ${positional[0]}: no such file or folder\n`);
+      io.err.write(`bowerbird lint: ${positional[0]}: no such file or folder\n`);
       return 2;
     }
     if (!isInside(target, config.dirs.library) && !isInside(config.dirs.library, target)) {
-      io.err.write(`beak lint: ${positional[0]} is outside the library (${libraryRel}/)\n`);
+      io.err.write(`bowerbird lint: ${positional[0]} is outside the library (${libraryRel}/)\n`);
       return 2;
     }
     if (isInside(config.dirs.library, target)) target = config.dirs.library;

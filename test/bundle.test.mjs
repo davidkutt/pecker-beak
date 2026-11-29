@@ -136,7 +136,7 @@ test('blocks: a customer implies its industry and default tone; arguments overri
 });
 
 // ---------------------------------------------------------------------------------------------------------
-// beak bundle
+// bowerbird bundle
 
 test('bundle: creates the run folder with bundle.md, rubric.json, meta.json and inputs.json', async () => {
   const dir = tempRepo();
@@ -268,7 +268,7 @@ test('bundle: refuses conflicting checks, blocks with lint errors, unknown ids a
   fs.writeFileSync(path.join(dir, 'library/tones/broken.md'), read(dir, 'library/tones/formal-de.md').replace('id: formal-de', 'id: broken').replace('## Avoid', '## Avoids'));
   r = await bundle(dir, 'task=cold-email', 'customer=acme-pharma', 'tone=broken');
   assert.equal(r.code, 1);
-  assert.match(r.err, /these blocks have lint errors; fix them first \(beak lint\):\n  library\/tones\/broken\.md: error: missing section "## Avoid"/);
+  assert.match(r.err, /these blocks have lint errors; fix them first \(bowerbird lint\):\n  library\/tones\/broken\.md: error: missing section "## Avoid"/);
   assert.match(r.err, /library\/tones\/broken\.md:\d+: error: unknown section "## Avoids"/);
 
   r = await bundle(dir, 'task=cold-mail');

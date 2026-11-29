@@ -1,13 +1,13 @@
 // The quality loop's decisions (plan.md §7), all deterministic:
-//   beak loop-status <run>          table of rounds, then CONTINUE or STOP <reason>, and the next step
-//   beak finalize <run> [--force]   copy the best round to drafts/<task>/<variant>.md
-//   beak refine <run> [rounds=N] [notes…]   more rounds; the notes become a run-only criterion
+//   bowerbird loop-status <run>          table of rounds, then CONTINUE or STOP <reason>, and the next step
+//   bowerbird finalize <run> [--force]   copy the best round to drafts/<task>/<variant>.md
+//   bowerbird refine <run> [rounds=N] [notes…]   more rounds; the notes become a run-only criterion
 import fs from 'node:fs';
 import path from 'node:path';
 import { findRoot, loadConfig } from './config.mjs';
 import { loadLibrary } from './library.mjs';
 import { ROUND_FILES, RUN_FILES, libraryHash, listRounds, loadRun, outputPath, readAttempts, recordAttempt, roundDir } from './run.mjs';
-import { BeakError, command, parseArgs, plural, readDoc, readJson, relPath, sha256, writeDoc, writeJson, writeText } from './util.mjs';
+import { BowerbirdError, command, parseArgs, plural, readDoc, readJson, relPath, sha256, writeDoc, writeJson, writeText } from './util.mjs';
 
 export const STOP_REASONS = Object.freeze(['pass', 'max_rounds', 'plateau', 'error']);
 export const FINAL_FILE = 'final.json';
@@ -77,7 +77,7 @@ export function runnerFailedTwice(attempts) {
 export function loopStatus(run) {
   const rounds = listRounds(run.dir);
   rounds.forEach((r, i) => {
-    if (r !== i) throw new BeakError(`round-${r} exists but round-${i} does not; rounds are numbered 0, 1, 2, … without gaps`);
+    if (r !== i) throw new BowerbirdError(`round-${r} exists but round-${i} does not; rounds are numbered 0, 1, 2, … without gaps`);
   });
   const states = rounds.map((r) => roundState(run, r));
   const seg = segment(run);
@@ -88,7 +88,7 @@ export function loopStatus(run) {
     const notes = seg.refinement && n === seg.start && seg.refinement.criteria.length
       ? `, and covering the run-only ${seg.refinement.criteria.length === 1 ? 'criterion' : 'criteria'} ${seg.refinement.criteria.join(', ')} from /refine`
       : '';
-    return `write runs/${id}/round-${n}/prompt.md and round-${n}/changes.md, ${fixes}${notes}; then run node tools/beak.mjs test ${id} ${n}`;
+    return `write runs/${id}/round-${n}/prompt.md and round-${n}/changes.md, ${fixes}${notes}; then run node tools/bowerbird.mjs test ${id} ${n}`;
   };
 
   // The first stop rule that fired in the current segment ends the loop.
@@ -106,7 +106,7 @@ export function loopStatus(run) {
         verdict: 'STOP',
         reason,
         detail: stopDetail(reason, scored, seg, loop),
-        next: `node tools/beak.mjs finalize ${id}`,
+        next: `node tools/bowerbird.mjs finalize ${id}`,
         note: later.length ? `${later.join(', ')} came after the loop stopped and ${later.length === 1 ? 'is' : 'are'} ignored` : null,
       };
     }
@@ -125,16 +125,16 @@ export function loopStatus(run) {
       verdict: 'STOP',
       reason: 'error',
       detail: `the runner failed twice in a row in round ${last.round}: ${last.attempts.at(-1).error}`,
-      next: anyScored ? `node tools/beak.mjs finalize ${id}` : 'nothing to finalize: tell the user the runner fails and show the error',
+      next: anyScored ? `node tools/bowerbird.mjs finalize ${id}` : 'nothing to finalize: tell the user the runner fails and show the error',
       note: null,
     };
   }
   const failedBefore = (step) => last.attempts.at(-1)?.step === step && !last.attempts.at(-1).ok;
   if (!last.prompt) return go(write(last.round));
-  if (!last.tested) return go(`node tools/beak.mjs test ${id} ${last.round}`, failedBefore('test') ? `the last attempt failed: ${last.attempts.at(-1).error}` : null);
-  if (!last.checked) return go(`node tools/beak.mjs check ${id} ${last.round}`);
-  if (!last.judged) return go(`node tools/beak.mjs judge ${id} ${last.round}`, failedBefore('judge') ? `the last attempt failed: ${last.attempts.at(-1).error}` : null);
-  return go(`node tools/beak.mjs score ${id} ${last.round}`);
+  if (!last.tested) return go(`node tools/bowerbird.mjs test ${id} ${last.round}`, failedBefore('test') ? `the last attempt failed: ${last.attempts.at(-1).error}` : null);
+  if (!last.checked) return go(`node tools/bowerbird.mjs check ${id} ${last.round}`);
+  if (!last.judged) return go(`node tools/bowerbird.mjs judge ${id} ${last.round}`, failedBefore('judge') ? `the last attempt failed: ${last.attempts.at(-1).error}` : null);
+  return go(`node tools/bowerbird.mjs score ${id} ${last.round}`);
 }
 
 function stopDetail(reason, scored, seg, loop) {
@@ -158,8 +158,8 @@ export function formatRounds(states) {
   return rows.map((r) => r.map((v, i) => v.padEnd(widths[i])).join('  ').trimEnd());
 }
 
-export const loopStatusCommand = command('loop-status', 'Usage: beak loop-status <run>', async (args, io, { cwd = process.cwd(), env = process.env } = {}) => {
-  if (args.length !== 1) throw new BeakError('give the run id', 2);
+export const loopStatusCommand = command('loop-status', 'Usage: bowerbird loop-status <run>', async (args, io, { cwd = process.cwd(), env = process.env } = {}) => {
+  if (args.length !== 1) throw new BowerbirdError('give the run id', 2);
   const { config } = loadConfig({ root: findRoot(cwd), env });
   const run = loadRun(config, args[0], cwd);
   const status = loopStatus(run);
@@ -196,12 +196,12 @@ export function draftPath(config, meta) {
 export function finalizeRun({ config, run, force = false }) {
   const status = loopStatus(run);
   if (status.verdict !== 'STOP' && !force) {
-    throw new BeakError(`the loop has not stopped (CONTINUE; next: ${status.next}). Finalize after STOP, or with --force if the user wants to stop now`);
+    throw new BowerbirdError(`the loop has not stopped (CONTINUE; next: ${status.next}). Finalize after STOP, or with --force if the user wants to stop now`);
   }
   const allScored = status.states.filter((s) => s.scorecard);
   const inSegment = allScored.filter((s) => s.round >= status.segment.start);
   const pool = inSegment.length ? inSegment : allScored;
-  if (!pool.length) throw new BeakError('no round has a scorecard yet; there is nothing to finalize');
+  if (!pool.length) throw new BowerbirdError('no round has a scorecard yet; there is nothing to finalize');
   const best = bestRound(pool);
   const prompt = fs.readFileSync(path.join(roundDir(run.dir, best.round), ROUND_FILES.prompt), 'utf8').replace(/\s+$/, '');
   const library = loadLibrary(config.dirs.library, { root: config.root });
@@ -239,10 +239,10 @@ export function finalizeRun({ config, run, force = false }) {
   };
 }
 
-export const finalizeCommand = command('finalize', 'Usage: beak finalize <run> [--force]', async (args, io, { cwd = process.cwd(), env = process.env } = {}) => {
+export const finalizeCommand = command('finalize', 'Usage: bowerbird finalize <run> [--force]', async (args, io, { cwd = process.cwd(), env = process.env } = {}) => {
   const { flags, positional, problems } = parseArgs(args, { flags: ['force'] });
-  if (problems.length) throw new BeakError(problems[0], 2);
-  if (positional.length !== 1) throw new BeakError('give the run id', 2);
+  if (problems.length) throw new BowerbirdError(problems[0], 2);
+  if (positional.length !== 1) throw new BowerbirdError('give the run id', 2);
   const { config } = loadConfig({ root: findRoot(cwd), env });
   const run = loadRun(config, positional[0], cwd);
   const r = finalizeRun({ config, run, force: Boolean(flags.force) });
@@ -275,10 +275,10 @@ export const finalizeCommand = command('finalize', 'Usage: beak finalize <run> [
 export function refineRun({ run, rounds, notes }) {
   const status = loopStatus(run);
   if (status.verdict !== 'STOP') {
-    throw new BeakError(`the loop is still running (next: ${status.next}); refine a run after it stopped`);
+    throw new BowerbirdError(`the loop is still running (next: ${status.next}); refine a run after it stopped`);
   }
   const scored = status.states.filter((s) => s.scorecard);
-  if (!scored.length) throw new BeakError('no round has a scorecard yet; there is nothing to refine');
+  if (!scored.length) throw new BowerbirdError('no round has a scorecard yet; there is nothing to refine');
   const after = scored.at(-1).round;
   const extra = structuredClone(run.extra ?? { criteria: [], refinements: [] });
   extra.criteria ??= [];
@@ -297,20 +297,20 @@ export function refineRun({ run, rounds, notes }) {
   return { after, rounds, added };
 }
 
-export const refineCommand = command('refine', 'Usage: beak refine <run> [rounds=N] [notes…]', async (args, io, { cwd = process.cwd(), env = process.env } = {}) => {
+export const refineCommand = command('refine', 'Usage: bowerbird refine <run> [rounds=N] [notes…]', async (args, io, { cwd = process.cwd(), env = process.env } = {}) => {
   const { values, positional, problems } = parseArgs(args, { keys: ['rounds'] });
-  if (problems.length) throw new BeakError(problems[0], 2);
-  if (!positional.length) throw new BeakError('give the run id, then optional notes', 2);
+  if (problems.length) throw new BowerbirdError(problems[0], 2);
+  if (!positional.length) throw new BowerbirdError('give the run id, then optional notes', 2);
   const { config } = loadConfig({ root: findRoot(cwd), env });
   const run = loadRun(config, positional[0], cwd);
   let rounds = run.meta.loop.max_rounds;
   if (values.rounds !== undefined) {
-    if (!/^[1-9]\d*$/.test(values.rounds)) throw new BeakError(`rounds must be a whole number >= 1 (got "${values.rounds}")`, 2);
+    if (!/^[1-9]\d*$/.test(values.rounds)) throw new BowerbirdError(`rounds must be a whole number >= 1 (got "${values.rounds}")`, 2);
     rounds = Number(values.rounds);
   }
   const r = refineRun({ run, rounds, notes: positional.slice(1).join(' ') });
   for (const c of r.added) io.out.write(`added ${c.id} [must] ${c.text} (a criterion for this run only)\n`);
   io.out.write(`allowed: up to ${plural(r.rounds, 'more round')} after round ${r.after} (rounds ${r.after + 1}–${r.after + r.rounds})\n`);
-  io.out.write(`next: node tools/beak.mjs loop-status ${run.id}\n`);
+  io.out.write(`next: node tools/bowerbird.mjs loop-status ${run.id}\n`);
   return 0;
 });

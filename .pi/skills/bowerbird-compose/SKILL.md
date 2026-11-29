@@ -1,16 +1,16 @@
 ---
-name: beak-compose
+name: bowerbird-compose
 description: >-
-  Start a Beak compose run: bundle library blocks for a task (with a customer, industry, tone or scenario),
+  Start a bowerbird compose run: bundle library blocks for a task (with a customer, industry, tone or scenario),
   write the first prompt draft (round 0) and hand over to the quality loop. Use for /compose, or when the user
   asks to write, compose or generate a prompt, e.g. "write the cold-email prompt for Acme Pharma".
 ---
 
-# Beak compose
+# bowerbird compose
 
 You start a run: the scripts pick and merge the blocks, you write the first draft of the prompt, then the quality loop takes over.
 
-All paths in this skill are relative to the repo root (the folder with `beak.config.yaml`, your working directory), not to this skill's folder.
+All paths in this skill are relative to the repo root (the folder with `bowerbird.config.yaml`, your working directory), not to this skill's folder.
 
 ## Rules
 
@@ -24,12 +24,12 @@ All paths in this skill are relative to the repo root (the folder with `beak.con
 
 `/compose` passes `key=value` arguments: `task` (required), `customer`, `industry`, `tone`, `scenario`, `context` (ids separated by commas), `tester`, `judge`. Pass them to the script unchanged.
 
-If the user asked in plain words instead ("the cold email for Acme"), find the ids first with `node tools/beak.mjs find "<name>" type=<type>` and use the `exact:` id. If there is no task, ask which one (the files in `library/tasks/`). Never guess a customer.
+If the user asked in plain words instead ("the cold email for Acme"), find the ids first with `node tools/bowerbird.mjs find "<name>" type=<type>` and use the `exact:` id. If there is no task, ask which one (the files in `library/tasks/`). Never guess a customer.
 
 ### 2. Bundle
 
 ```text
-$ node tools/beak.mjs bundle task=cold-email customer=acme-pharma
+$ node tools/bowerbird.mjs bundle task=cold-email customer=acme-pharma
 20261107-0930-cold-email-acme-pharma-formal-de
 created runs/20261107-0930-cold-email-acme-pharma-formal-de/: bundle.md, rubric.json, meta.json, inputs.json
 next: read runs/…/bundle.md, then write runs/…/round-0/prompt.md and runs/…/round-0/changes.md
@@ -51,10 +51,10 @@ Write `runs/<run-id>/round-0/prompt.md`: the system prompt the consumer agent wi
 - Copy examples verbatim from the blocks, each in a code fence, labelled Good or Bad as in the block.
 - Use no placeholders except the runtime variables bundle.md lists, written as `{{name}}`. Everything else must be written out.
 - If bundle.md shows a golden prompt, keep its structure and swap the content.
-- The file is the prompt and nothing else: no notes to the user, no "Here is the prompt", nothing about Beak.
+- The file is the prompt and nothing else: no notes to the user, no "Here is the prompt", nothing about bowerbird.
 
 Then write `runs/<run-id>/round-0/changes.md`: `Round 0: first draft from bundle.md.`, plus any choice the user should know about.
 
 ### 5. Hand over to the quality loop
 
-Read `.pi/skills/beak-quality-loop/SKILL.md` and follow it, starting with `beak test` for round 0.
+Read `.pi/skills/bowerbird-quality-loop/SKILL.md` and follow it, starting with `bowerbird test` for round 0.

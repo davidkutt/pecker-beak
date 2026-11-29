@@ -1,12 +1,12 @@
-// Hard (deterministic) checks (plan.md §6 `beak check`): on the generated prompt and on every test output.
+// Hard (deterministic) checks (plan.md §6 `bowerbird check`): on the generated prompt and on every test output.
 // Pure functions first; checkRound() and the CLI at the end.
 import fs from 'node:fs';
 import path from 'node:path';
 import { findRoot, loadConfig } from './config.mjs';
 import { ROUND_FILES, holdoutLabel, loadRun, outputPath, parseRound, roundDir } from './run.mjs';
-import { BeakError, command, plural, relPath, sha256, writeJson } from './util.mjs';
+import { BowerbirdError, command, plural, relPath, sha256, writeJson } from './util.mjs';
 
-const USAGE = 'Usage: beak check <run> <round>';
+const USAGE = 'Usage: bowerbird check <run> <round>';
 
 /** Words: whitespace-separated tokens that contain a letter or digit. */
 export function countWords(text) {
@@ -181,20 +181,20 @@ export function roundDigest(dir, round, inputs) {
   return sha256(parts.join('\0'));
 }
 
-/** Read a round's test.json and make sure every output exists. Throws BeakError otherwise. */
+/** Read a round's test.json and make sure every output exists. Throws BowerbirdError otherwise. */
 export function requireTested(config, run, round) {
   const dir = roundDir(run.dir, round);
   const testFile = path.join(dir, ROUND_FILES.test);
-  if (!fs.existsSync(testFile)) throw new BeakError(`round ${round} has no test outputs yet: run beak test ${run.id} ${round} first`);
+  if (!fs.existsSync(testFile)) throw new BowerbirdError(`round ${round} has no test outputs yet: run bowerbird test ${run.id} ${round} first`);
   const test = JSON.parse(fs.readFileSync(testFile, 'utf8'));
-  if (!test.ok) throw new BeakError(`round ${round}: the last beak test failed; run beak test ${run.id} ${round} again`);
+  if (!test.ok) throw new BowerbirdError(`round ${round}: the last bowerbird test failed; run bowerbird test ${run.id} ${round} again`);
   const prompt = path.join(dir, ROUND_FILES.prompt);
   if (!fs.existsSync(prompt) || sha256(fs.readFileSync(prompt, 'utf8')) !== test.prompt_sha256) {
-    throw new BeakError(`round ${round}: prompt.md changed after beak test, so the outputs are from another prompt; run beak test ${run.id} ${round} again`);
+    throw new BowerbirdError(`round ${round}: prompt.md changed after bowerbird test, so the outputs are from another prompt; run bowerbird test ${run.id} ${round} again`);
   }
   for (const input of run.inputs) {
     if (!fs.existsSync(outputPath(run.dir, round, input))) {
-      throw new BeakError(`round ${round}: ${relPath(config.root, outputPath(run.dir, round, input))} is missing; run beak test ${run.id} ${round} again`);
+      throw new BowerbirdError(`round ${round}: ${relPath(config.root, outputPath(run.dir, round, input))} is missing; run bowerbird test ${run.id} ${round} again`);
     }
   }
   return test;
@@ -215,7 +215,7 @@ export function checkRound({ config, run, round }) {
   const all = [...promptResults, ...outputs.flatMap((o) => o.results)];
   const passed = all.filter((r) => r.pass).length;
   return {
-    generator: 'beak check',
+    generator: 'bowerbird check',
     run: run.id,
     round,
     digest: roundDigest(run.dir, round, run.inputs),
@@ -228,7 +228,7 @@ export function checkRound({ config, run, round }) {
 }
 
 export const checkCommand = command('check', USAGE, async (args, io, { cwd = process.cwd(), env = process.env } = {}) => {
-  if (args.length !== 2) throw new BeakError('give the run id and the round number', 2);
+  if (args.length !== 2) throw new BowerbirdError('give the run id and the round number', 2);
   const round = parseRound(args[1]);
   const { config } = loadConfig({ root: findRoot(cwd), env });
   const run = loadRun(config, args[0], cwd);
@@ -248,6 +248,6 @@ export const checkCommand = command('check', USAGE, async (args, io, { cwd = pro
     for (const r of failed) io.out.write(`  FAIL ${r.check}${r.value !== null ? ` ${r.value}` : ''}: ${r.detail}\n`);
   }
   io.out.write(`wrote ${relPath(config.root, file)}: ${result.passed}/${result.total} passed\n`);
-  io.out.write(`next: node tools/beak.mjs judge ${run.id} ${round}\n`);
+  io.out.write(`next: node tools/bowerbird.mjs judge ${run.id} ${round}\n`);
   return 0;
 });

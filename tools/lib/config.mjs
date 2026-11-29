@@ -1,14 +1,14 @@
-// Loads and validates beak.config.yaml (plan.md §12).
+// Loads and validates bowerbird.config.yaml (plan.md §12).
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 
-export const CONFIG_FILE = 'beak.config.yaml';
+export const CONFIG_FILE = 'bowerbird.config.yaml';
 export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // Model names may contain dots (glm-5.3).
 export const MODEL_NAME_RE = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
 export const RUNNERS = Object.freeze(['pi', 'fake']);
-// Roles Beak's scripts run models for. The writer is the interactive pi session (.pi/settings.json).
+// Roles bowerbird's scripts run models for. The writer is the interactive pi session (.pi/settings.json).
 export const ROLES = Object.freeze(['tester', 'judge']);
 
 export const DEFAULTS = Object.freeze({
@@ -48,7 +48,7 @@ export class ConfigError extends Error {
   }
 }
 
-/** Walk up from `start` to the directory that holds beak.config.yaml. Returns null if none. */
+/** Walk up from `start` to the directory that holds bowerbird.config.yaml. Returns null if none. */
 export function findRoot(start = process.cwd()) {
   let dir = path.resolve(start);
   for (;;) {
@@ -99,9 +99,9 @@ export function resolveConfig(raw, env = {}) {
   // runner
   let runner = raw.runner ?? DEFAULTS.runner;
   let runnerSource = raw.runner === undefined ? 'default' : 'config';
-  if (env.BEAK_RUNNER) {
-    runner = env.BEAK_RUNNER;
-    runnerSource = 'BEAK_RUNNER';
+  if (env.BOWERBIRD_RUNNER) {
+    runner = env.BOWERBIRD_RUNNER;
+    runnerSource = 'BOWERBIRD_RUNNER';
   }
   if (!RUNNERS.includes(runner)) {
     problems.push(`runner must be one of ${RUNNERS.join(', ')} (got "${runner}" from ${runnerSource})`);

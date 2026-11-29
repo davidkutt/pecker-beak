@@ -1,6 +1,6 @@
 # Canned responses for the fake runner
 
-`BEAK_RUNNER=fake` answers test and judge calls from this folder (or from `BEAK_FAKE_DIR`). No model is called.
+`BOWERBIRD_RUNNER=fake` answers test and judge calls from this folder (or from `BOWERBIRD_FAKE_DIR`). No model is called.
 
 For a call with role `tester` or `judge` and key `round-2/<input-id>` (judge: `round-2`, or `round-2/sample-1` with several judge samples, and `…/attempt-2` for the retry after an invalid reply), the first file that exists is used:
 

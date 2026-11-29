@@ -334,7 +334,7 @@ export function validateBlock(block, { expectedType, expectedId } = {}) {
 }
 
 function validateTask(fm, block, add) {
-  requireId(fm, 'consumer', 'a consumer agent name from beak.config.yaml', add);
+  requireId(fm, 'consumer', 'a consumer agent name from bowerbird.config.yaml', add);
 
   if (fm.output_format === undefined) {
     add('error', [], 'a task needs "output_format": the sections the generated prompt must have');
