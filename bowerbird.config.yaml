@@ -1,4 +1,4 @@
-# Beak configuration. See plan.md §12.
+# bowerbird configuration. See plan.md §12.
 
 # The models you can pick from. Each is a pi provider + model id (`pi --list-models deepseek` shows
 # what your credentials unlock). Always name the provider: OpenRouter ids contain a slash.
@@ -10,10 +10,10 @@ models:
 # Per run: /compose … tester=<name> judge=<name>.
 # The writer is your interactive pi session: its model is set in .pi/settings.json (Ctrl+P switches).
 roles:
-  tester: glm-5.3             # simulates the consumer agent in `beak test`
-  judge:  deepseek-v4-flash   # grades the outputs in `beak judge`
+  tester: glm-5.3             # simulates the consumer agent in `bowerbird test`
+  judge:  deepseek-v4-flash   # grades the outputs in `bowerbird judge`
 
-runner: pi            # pi | fake  (the BEAK_RUNNER environment variable overrides this)
+runner: pi            # pi | fake  (the BOWERBIRD_RUNNER environment variable overrides this)
 
 consumers: [sales-agent, support-agent]
 

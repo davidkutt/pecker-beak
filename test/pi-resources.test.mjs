@@ -1,4 +1,4 @@
-// pi loads Beak's skills (.pi/skills/<name>/SKILL.md) and slash commands (.pi/prompts/<name>.md) only if their
+// pi loads bowerbird's skills (.pi/skills/<name>/SKILL.md) and slash commands (.pi/prompts/<name>.md) only if their
 // frontmatter parses. pi uses the same `yaml` package, and in print mode drops a broken file without a word
 // (an unquoted "New customer: …" in a description once did exactly that). See docs/pi-notes.md.
 import { test } from 'node:test';
@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
-import { COMMANDS } from '../tools/beak.mjs';
+import { COMMANDS } from '../tools/bowerbird.mjs';
 
 const REPO = fileURLToPath(new URL('..', import.meta.url));
 const SKILLS = path.join(REPO, '.pi', 'skills');
@@ -24,7 +24,7 @@ function frontmatter(file) {
 
 test('every skill has frontmatter pi accepts (Agent Skills rules)', () => {
   const dirs = fs.readdirSync(SKILLS, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
-  assert.ok(dirs.includes('beak-intake'));
+  assert.ok(dirs.includes('bowerbird-intake'));
   for (const dir of dirs) {
     const { data } = frontmatter(path.join(SKILLS, dir, 'SKILL.md'));
     assert.equal(data.name, dir, `${dir}: name must equal the folder name`);
@@ -46,10 +46,10 @@ test('every prompt template has frontmatter pi accepts and a description', () =>
 });
 
 test('the intake skill uses the scripts and states the rules plan §8 asks for', () => {
-  const { body } = frontmatter(path.join(SKILLS, 'beak-intake', 'SKILL.md'));
+  const { body } = frontmatter(path.join(SKILLS, 'bowerbird-intake', 'SKILL.md'));
   for (const cmd of ['find', 'save']) {
-    assert.ok(COMMANDS.find((c) => c.name === cmd)?.run, `beak ${cmd} must be built`);
-    assert.match(body, new RegExp(`node tools/beak\\.mjs ${cmd} `), `skill must run beak ${cmd}`);
+    assert.ok(COMMANDS.find((c) => c.name === cmd)?.run, `bowerbird ${cmd} must be built`);
+    assert.match(body, new RegExp(`node tools/bowerbird\\.mjs ${cmd} `), `skill must run bowerbird ${cmd}`);
   }
   for (const phrase of [
     'library/_templates/<type>.md', // load the template
@@ -67,17 +67,17 @@ test('the intake skill uses the scripts and states the rules plan §8 asks for',
 
 test('/add hands its text to the intake skill and warns that pi stripped quotes and line breaks', () => {
   const { body } = frontmatter(path.join(PROMPTS, 'add.md'));
-  assert.match(body, /beak-intake/);
+  assert.match(body, /bowerbird-intake/);
   assert.match(body, /\$\{@:-[^}]+\}/, 'uses ${@:-…} so an empty /add still asks what to add');
   assert.match(body, /quote characters and line breaks/);
   assert.match(body, /never copy examples from it/);
 });
 
 test('the compose skill bundles with the script, reads only bundle.md and hands over to the quality loop', () => {
-  const { body } = frontmatter(path.join(SKILLS, 'beak-compose', 'SKILL.md'));
-  assert.ok(COMMANDS.find((c) => c.name === 'bundle')?.run, 'beak bundle must be built');
+  const { body } = frontmatter(path.join(SKILLS, 'bowerbird-compose', 'SKILL.md'));
+  assert.ok(COMMANDS.find((c) => c.name === 'bundle')?.run, 'bowerbird bundle must be built');
   for (const phrase of [
-    'node tools/beak.mjs bundle',
+    'node tools/bowerbird.mjs bundle',
     'bundle.md',
     'inputs.json', // the holdout inputs it must not read
     'round-0/prompt.md',
@@ -85,7 +85,7 @@ test('the compose skill bundles with the script, reads only bundle.md and hands 
     '{{name}}',
     'verbatim',
     'Scripts produce all evidence, scores and stop decisions.',
-    '.pi/skills/beak-quality-loop/SKILL.md',
+    '.pi/skills/bowerbird-quality-loop/SKILL.md',
     'relative to the repo root',
   ]) {
     assert.ok(body.includes(phrase), `compose skill should mention ${phrase}`);
@@ -95,12 +95,12 @@ test('the compose skill bundles with the script, reads only bundle.md and hands 
 test('/compose hands its key=value arguments to the compose skill', () => {
   const { data, body } = frontmatter(path.join(PROMPTS, 'compose.md'));
   assert.match(data['argument-hint'], /task=<id>/);
-  assert.match(body, /beak-compose/);
+  assert.match(body, /bowerbird-compose/);
   assert.match(body, /\$\{@:-[^}]+\}/);
 });
 
 test('the quality-loop skill states the stop rules and the evidence rule verbatim (plan §8)', () => {
-  const { body } = frontmatter(path.join(SKILLS, 'beak-quality-loop', 'SKILL.md'));
+  const { body } = frontmatter(path.join(SKILLS, 'bowerbird-quality-loop', 'SKILL.md'));
   const plan = fs.readFileSync(path.join(REPO, 'plan.md'), 'utf8');
   const rule = '**Rule: the LLM writes prompts. Scripts produce all evidence, scores and stop decisions.**';
   assert.ok(plan.includes(rule) && body.includes(rule), 'the evidence rule, as in plan §6');
@@ -108,8 +108,8 @@ test('the quality-loop skill states the stop rules and the evidence rule verbati
   assert.match(stopRules, /`error`: the runner failed twice in a row\./);
   assert.ok(body.includes(stopRules), 'the stop rules, as in plan §7');
   for (const cmd of ['test', 'check', 'judge', 'score', 'loop-status', 'finalize', 'refine']) {
-    assert.ok(COMMANDS.find((c) => c.name === cmd)?.run, `beak ${cmd} must be built`);
-    assert.match(body, new RegExp(`node tools/beak\\.mjs ${cmd} `), `skill must run beak ${cmd}`);
+    assert.ok(COMMANDS.find((c) => c.name === cmd)?.run, `bowerbird ${cmd} must be built`);
+    assert.match(body, new RegExp(`node tools/bowerbird\\.mjs ${cmd} `), `skill must run bowerbird ${cmd}`);
   }
   for (const phrase of ['scorecard.md', 'top issues', 'changes.md', 'holdout', 'inputs.json', 'best', 'relative to the repo root', 'Never approve']) {
     assert.ok(body.includes(phrase), `quality-loop skill should mention ${phrase}`);
@@ -118,10 +118,10 @@ test('the quality-loop skill states the stop rules and the evidence rule verbati
 
 test('/refine passes the run id and the notes to the quality-loop skill', () => {
   const { body } = frontmatter(path.join(PROMPTS, 'refine.md'));
-  assert.match(body, /beak-quality-loop/);
+  assert.match(body, /bowerbird-quality-loop/);
   assert.match(body, /\$1/);
   assert.match(body, /\$\{@:2\}/, 'notes are the free text after the run id');
-  assert.match(body, /node tools\/beak\.mjs refine \$1/);
+  assert.match(body, /node tools\/bowerbird\.mjs refine \$1/);
 });
 
 test('every skill or template that names another skill names one that exists', () => {
@@ -138,13 +138,13 @@ test('every skill or template that names another skill names one that exists', (
 });
 
 test('every slash command in plan §5 exists, and runs the script behind it', () => {
-  const expected = { 'add.md': 'find', 'compose.md': null, 'refine.md': 'refine', 'review.md': 'review', 'approve.md': 'approve', 'reject.md': 'reject', 'beak-status.md': 'status' };
+  const expected = { 'add.md': 'find', 'compose.md': null, 'refine.md': 'refine', 'review.md': 'review', 'approve.md': 'approve', 'reject.md': 'reject', 'bowerbird-status.md': 'status' };
   const files = fs.readdirSync(PROMPTS).filter((f) => f.endsWith('.md')).sort();
   assert.deepEqual(files, Object.keys(expected).sort());
   for (const [file, cmd] of Object.entries(expected)) {
     if (!cmd || file === 'add.md') continue;
-    assert.ok(COMMANDS.find((c) => c.name === cmd)?.run, `beak ${cmd} must be built`);
-    assert.match(frontmatter(path.join(PROMPTS, file)).body, new RegExp(`node tools/beak\\.mjs ${cmd}\\b`), `${file} should run beak ${cmd}`);
+    assert.ok(COMMANDS.find((c) => c.name === cmd)?.run, `bowerbird ${cmd} must be built`);
+    assert.match(frontmatter(path.join(PROMPTS, file)).body, new RegExp(`node tools/bowerbird\\.mjs ${cmd}\\b`), `${file} should run bowerbird ${cmd}`);
   }
   assert.ok(COMMANDS.every((c) => c.run && !c.milestone), 'every command is built');
 });
@@ -155,7 +155,7 @@ test('/review reports only; /approve asks for rules; /reject proposes a line and
   assert.match(review, /edited_after_loop/);
   const approve = frontmatter(path.join(PROMPTS, 'approve.md')).body;
   assert.match(approve, /Did you change anything that should become a rule\?/);
-  assert.match(approve, /node tools\/beak\.mjs learn/);
+  assert.match(approve, /node tools\/bowerbird\.mjs learn/);
   assert.match(approve, /R1/, 'offers to promote /refine notes');
   const reject = frontmatter(path.join(PROMPTS, 'reject.md')).body;
   assert.match(reject, /\$\{@:2\}/, 'the reason is the free text after the draft');

@@ -1,6 +1,6 @@
-// Intake helpers (plan.md §8, beak-intake skill).
-//   beak find <name…> [type=…]  which existing blocks look like this name, and the slug for a new one
-//   beak save <file…>           move staged blocks from library/_intake/ into the library
+// Intake helpers (plan.md §8, bowerbird-intake skill).
+//   bowerbird find <name…> [type=…]  which existing blocks look like this name, and the slug for a new one
+//   bowerbird save <file…>           move staged blocks from library/_intake/ into the library
 // The LLM writes block content. These scripts decide where it goes, its version and its date, and refuse
 // likely duplicates and changed examples.
 import fs from 'node:fs';
@@ -24,7 +24,7 @@ export function blockType(word) {
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// beak find
+// bowerbird find
 
 /**
  * Existing blocks that look like `name` (optionally of one type).
@@ -47,9 +47,9 @@ export function formatFind({ slug, matches, newFile }, config) {
   return lines;
 }
 
-/** CLI: beak find <name…> [type=<type>]. */
+/** CLI: bowerbird find <name…> [type=<type>]. */
 export async function findCommand(args, io, { cwd = process.cwd(), env = process.env } = {}) {
-  const usage = 'Usage: beak find <name…> [type=<type>]\n';
+  const usage = 'Usage: bowerbird find <name…> [type=<type>]\n';
   let type;
   const words = [];
   for (const arg of args) {
@@ -64,7 +64,7 @@ export async function findCommand(args, io, { cwd = process.cwd(), env = process
     if (!type) return usageError(io, 'find', `type must be one of: ${TYPES.join(', ')} (got "${kv[2]}")`, usage);
   }
   const name = words.join(' ').trim();
-  if (!name) return usageError(io, 'find', 'give the name to look for, e.g. beak find Acme Pharma type=customer', usage);
+  if (!name) return usageError(io, 'find', 'give the name to look for, e.g. bowerbird find Acme Pharma type=customer', usage);
   if (!slugify(name)) return usageError(io, 'find', `"${name}" has no letters or digits to make a slug from`, usage);
 
   const { config } = loadConfig({ root: findRoot(cwd), env });
@@ -74,7 +74,7 @@ export async function findCommand(args, io, { cwd = process.cwd(), env = process
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// beak save
+// bowerbird save
 
 /**
  * Work out what saving the staged blocks would do, without writing anything.
@@ -108,7 +108,7 @@ export function planSave({ config, sources, today, allowNew = false, dropExample
     }
     if (typeof fm.id !== 'string' || !SLUG_RE.test(fm.id)) {
       error(
-        `id ${fmt(fm.id)} must be a lowercase slug (a-z, 0-9, single hyphens); it becomes the file name (beak find suggests one)`,
+        `id ${fmt(fm.id)} must be a lowercase slug (a-z, 0-9, single hyphens); it becomes the file name (bowerbird find suggests one)`,
         staged.lineOf(['id']) ?? 2,
       );
       continue;
@@ -148,7 +148,7 @@ export function planSave({ config, sources, today, allowNew = false, dropExample
           const list = like.map((b) => describe(b, config)).join('; ');
           error(
             `looks like a duplicate of ${list}. If it is the same ${type}, update that file instead (stage it with id: ${like[0].id}). ` +
-              `If the user confirms it is a different ${type}, run beak save again with --new`,
+              `If the user confirms it is a different ${type}, run bowerbird save again with --new`,
             staged.lineOf(['id']),
           );
         }
@@ -207,9 +207,9 @@ export function formatItem(item, config, { check = false } = {}) {
   return `${verb[item.action][check ? 0 : 1]} ${relPath(config, item.target)} (${item.type} ${item.id}, ${v})`;
 }
 
-/** CLI: beak save <file…> [--check] [--new] [--drop-examples]. Exit 1 if anything is wrong; then nothing is written. */
+/** CLI: bowerbird save <file…> [--check] [--new] [--drop-examples]. Exit 1 if anything is wrong; then nothing is written. */
 export async function saveCommand(args, io, { cwd = process.cwd(), env = process.env, today = localDate() } = {}) {
-  const usage = 'Usage: beak save <file…> [--check] [--new] [--drop-examples]\n';
+  const usage = 'Usage: bowerbird save <file…> [--check] [--new] [--drop-examples]\n';
   const flags = { '--check': false, '--new': false, '--drop-examples': false };
   const files = [];
   for (const arg of args) {
@@ -231,7 +231,7 @@ export async function saveCommand(args, io, { cwd = process.cwd(), env = process
   const errors = findings.filter((f) => f.level === 'error').length;
   if (errors) {
     for (const line of formatFindings(findings)) io.out.write(`${line}\n`);
-    io.out.write(`not saved: ${errors} error${errors === 1 ? '' : 's'}, nothing written. Fix the staged file${files.length === 1 ? '' : 's'} and run beak save again\n`);
+    io.out.write(`not saved: ${errors} error${errors === 1 ? '' : 's'}, nothing written. Fix the staged file${files.length === 1 ? '' : 's'} and run bowerbird save again\n`);
     return 1;
   }
   for (const item of items) io.out.write(`${formatItem(item, config, { check })}\n`);
@@ -354,7 +354,7 @@ function isInside(child, parent) {
 }
 
 function usageError(io, command, message, usage) {
-  io.err.write(`beak ${command}: ${message}\n${usage}`);
+  io.err.write(`bowerbird ${command}: ${message}\n${usage}`);
   return 2;
 }
 

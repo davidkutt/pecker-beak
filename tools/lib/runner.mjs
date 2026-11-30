@@ -9,9 +9,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const PI_TIMEOUT_MS = 10 * 60 * 1000;
-/** pi's warning for a model id it does not know; it still sends the request, Beak counts it as a failure. */
+/** pi's warning for a model id it does not know; it still sends the request, bowerbird counts it as a failure. */
 export const MODEL_NOT_FOUND_RE = /Model "[^"]*" not found for provider/;
-/** Default folder of canned responses for the fake runner (BEAK_FAKE_DIR overrides it). */
+/** Default folder of canned responses for the fake runner (BOWERBIRD_FAKE_DIR overrides it). */
 export const FAKE_DIR = fileURLToPath(new URL('../../test/fixtures/fake', import.meta.url));
 
 export class RunnerError extends Error {
@@ -23,7 +23,7 @@ export class RunnerError extends Error {
 
 /**
  * The pi print-mode arguments for a test or judge call (docs/pi-notes.md "Test and judge calls").
- * Every flag keeps something of Beak or the user's pi setup out of the call. Keep test/runner.test.mjs in sync.
+ * Every flag keeps something of bowerbird or the user's pi setup out of the call. Keep test/runner.test.mjs in sync.
  */
 export function piArgs({ systemPromptFile, provider, model }) {
   if (!systemPromptFile || !provider || !model) throw new Error('piArgs needs systemPromptFile, provider and model');
@@ -56,7 +56,7 @@ export function piArgs({ systemPromptFile, provider, model }) {
  * stdout, pi's "Model … not found for provider" warning, a missing pi binary or a timeout.
  */
 export async function runPi({ system, input, model, bin = 'pi', timeoutMs = PI_TIMEOUT_MS, env = process.env }) {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'beak-pi-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bowerbird-pi-'));
   const cwd = path.join(tmp, 'cwd');
   fs.mkdirSync(cwd);
   const systemPromptFile = path.join(tmp, 'system.md');
@@ -91,7 +91,7 @@ export async function runPi({ system, input, model, bin = 'pi', timeoutMs = PI_T
     if (timedOut) throw new RunnerError(`${who} did not finish within ${Math.round(timeoutMs / 1000)} s`);
     if (code !== 0) throw new RunnerError(`${who} exited with code ${code}${lastLine(stderr) ? `: ${lastLine(stderr)}` : ''}`);
     const notFound = MODEL_NOT_FOUND_RE.exec(stderr);
-    if (notFound) throw new RunnerError(`${who}: ${notFound[0]} (check the model id in beak.config.yaml)`);
+    if (notFound) throw new RunnerError(`${who}: ${notFound[0]} (check the model id in bowerbird.config.yaml)`);
     if (!stdout.trim()) throw new RunnerError(`${who} printed nothing${lastLine(stderr) ? ` (${lastLine(stderr)})` : ''}`);
     return stdout.replace(/\s+$/, '');
   } finally {
@@ -176,10 +176,10 @@ function autoJudge(spec, context = {}) {
   return { verdicts, score: spec.score ?? 90, top_issues: spec.top_issues ?? [] };
 }
 
-/** The runner the config asks for (`runner:` or BEAK_RUNNER). The fake runner reads BEAK_FAKE_DIR. */
+/** The runner the config asks for (`runner:` or BOWERBIRD_RUNNER). The fake runner reads BOWERBIRD_FAKE_DIR. */
 export function getRunner(config, env = process.env) {
   if (config.runner === 'fake') {
-    return fakeRunner({ dir: env.BEAK_FAKE_DIR ? path.resolve(config.root, env.BEAK_FAKE_DIR) : FAKE_DIR });
+    return fakeRunner({ dir: env.BOWERBIRD_FAKE_DIR ? path.resolve(config.root, env.BOWERBIRD_FAKE_DIR) : FAKE_DIR });
   }
   return piRunner({ env: { ...process.env, ...env } });
 }

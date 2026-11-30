@@ -1,4 +1,4 @@
-// A small line diff (longest common subsequence) for `beak review`: the draft against the golden prompt.
+// A small line diff (longest common subsequence) for `bowerbird review`: the draft against the golden prompt.
 
 /** Line operations turning `a` into `b`: [{ op: ' '|'-'|'+', text }]. */
 export function diffLines(a, b) {

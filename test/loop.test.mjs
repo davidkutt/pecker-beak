@@ -44,10 +44,10 @@ Betreff: Ihre Anfrage zu Metformin 500 mg
 
 /** A temp repo with a run of the example task and a fake runner folder. */
 async function setup({ editConfig } = {}) {
-  const dir = tempRepo({ prefix: 'beak-loop-', editConfig });
+  const dir = tempRepo({ prefix: 'bowerbird-loop-', editConfig });
   const fake = path.join(dir, 'fake');
   write(fake, 'tester/default.md', GOOD_OUTPUT);
-  const ctx = { dir, fake, env: { BEAK_RUNNER: 'fake', BEAK_FAKE_DIR: fake }, out: '' };
+  const ctx = { dir, fake, env: { BOWERBIRD_RUNNER: 'fake', BOWERBIRD_FAKE_DIR: fake }, out: '' };
   const r = await cli(ctx, bundleCommand, 'task=cold-email', 'customer=acme-pharma');
   assert.equal(r.code, 0, r.err);
   return ctx;
@@ -112,7 +112,7 @@ test('pass → stop: round 0 passes, finalize writes the draft', async () => {
 
   writeRound(ctx, 0);
   st = await status(ctx);
-  assert.equal(st.next, `next: node tools/beak.mjs test ${RUN} 0`);
+  assert.equal(st.next, `next: node tools/bowerbird.mjs test ${RUN} 0`);
 
   await round(ctx, 0);
   const files = listFiles(path.join(ctx.dir, 'runs', RUN, 'round-0'));
@@ -123,7 +123,7 @@ test('pass → stop: round 0 passes, finalize writes the draft', async () => {
   assert.equal(scorecard(ctx, 0).pass, true);
   st = await status(ctx);
   assert.equal(st.verdict, 'STOP pass');
-  assert.equal(st.next, `next: node tools/beak.mjs finalize ${RUN}`);
+  assert.equal(st.next, `next: node tools/bowerbird.mjs finalize ${RUN}`);
 
   const r = await cli(ctx, finalizeCommand, RUN);
   assert.equal(r.code, 0, r.err);
@@ -209,7 +209,7 @@ test('runner failures: a retry is allowed once, two in a row stop the loop with 
   assert.match(r.out, /^FAIL trade-fair-follow-up: fake runner: Connection error\./m);
   let st = await status(ctx);
   assert.equal(st.verdict, 'CONTINUE');
-  assert.equal(st.next, `next: node tools/beak.mjs test ${RUN} 1`);
+  assert.equal(st.next, `next: node tools/bowerbird.mjs test ${RUN} 1`);
   assert.match(st.out, /why: the last attempt failed: trade-fair-follow-up: fake runner: Connection error\./);
 
   r = await cli(ctx, testCommand, RUN, '1');
@@ -276,26 +276,26 @@ test('score refuses evidence that scripts did not write or that no longer matche
   fs.writeFileSync(judgeFile, JSON.stringify({ score: 100, criteria: [], verdicts: [] }));
   let r = await cli(ctx, scoreCommand, RUN, '0');
   assert.equal(r.code, 1);
-  assert.match(r.err, /judge\.json was not written by beak judge for this round; only scripts write evidence/);
+  assert.match(r.err, /judge\.json was not written by bowerbird judge for this round; only scripts write evidence/);
   fs.writeFileSync(judgeFile, real);
 
   write(ctx.dir, `runs/${RUN}/round-0/outputs/cold-first-contact.md`, 'An edited output.');
   r = await cli(ctx, scoreCommand, RUN, '0');
   assert.equal(r.code, 1);
-  assert.match(r.err, /the prompt or an output changed after beak check ran: run beak check/);
+  assert.match(r.err, /the prompt or an output changed after bowerbird check ran: run bowerbird check/);
   assert.equal((await cli(ctx, testCommand, RUN, '0')).code, 0);
   for (const fn of [checkCommand, judgeCommand]) assert.equal((await cli(ctx, fn, RUN, '0')).code, 0);
 
-  // a prompt edited after beak test: the outputs no longer belong to it
+  // a prompt edited after bowerbird test: the outputs no longer belong to it
   write(ctx.dir, `runs/${RUN}/round-0/prompt.md`, `${PROMPT}\nOne more line.\n`);
   for (const fn of [checkCommand, judgeCommand]) {
     r = await cli(ctx, fn, RUN, '0');
     assert.equal(r.code, 1);
-    assert.match(r.err, /prompt\.md changed after beak test, so the outputs are from another prompt; run beak test/);
+    assert.match(r.err, /prompt\.md changed after bowerbird test, so the outputs are from another prompt; run bowerbird test/);
   }
   r = await cli(ctx, scoreCommand, RUN, '0');
   assert.equal(r.code, 1);
-  assert.match(r.err, /changed after beak check ran/);
+  assert.match(r.err, /changed after bowerbird check ran/);
 
   // test refuses a scored round
   writeRound(ctx, 0);

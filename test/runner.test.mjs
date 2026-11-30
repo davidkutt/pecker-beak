@@ -52,7 +52,7 @@ process.stdin.on('end', () => {
 `;
 
 function fakePi() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'beak-fakepi-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bowerbird-fakepi-'));
   const bin = path.join(dir, 'pi');
   fs.writeFileSync(bin, FAKE_PI, { mode: 0o755 });
   return bin;
@@ -86,7 +86,7 @@ test('runPi: a non-zero exit, empty stdout, the model-not-found warning, a missi
 });
 
 test('fake runner: the most specific canned file wins; FAIL simulates a runner failure', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'beak-fake-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bowerbird-fake-'));
   write(dir, 'tester/default.md', 'default output\n');
   write(dir, 'tester/round-1.md', 'round 1 output');
   write(dir, 'tester/round-1/a.md', 'round 1, input a');
@@ -101,7 +101,7 @@ test('fake runner: the most specific canned file wins; FAIL simulates a runner f
 });
 
 test('fake runner: an "auto" judge file becomes a full reply for the requested pairs', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'beak-fake-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bowerbird-fake-'));
   write(dir, 'judge/round-0.json', JSON.stringify({ auto: { score: 61, fail: ['C2', 'C1@b'], no_evidence: ['C3'], top_issues: ['x'] } }));
   const pairs = [
     { criterion: 'C1', input: 'a' },
@@ -122,11 +122,11 @@ test('fake runner: an "auto" judge file becomes a full reply for the requested p
   ]);
 });
 
-test('getRunner: runner: / BEAK_RUNNER pick pi or fake; BEAK_FAKE_DIR moves the canned files', () => {
+test('getRunner: runner: / BOWERBIRD_RUNNER pick pi or fake; BOWERBIRD_FAKE_DIR moves the canned files', () => {
   const dir = tempRepo();
   assert.equal(getRunner(configOf(dir), {}).name, 'pi');
-  const fake = getRunner(configOf(dir, { BEAK_RUNNER: 'fake' }), {});
+  const fake = getRunner(configOf(dir, { BOWERBIRD_RUNNER: 'fake' }), {});
   assert.equal(fake.name, 'fake');
   assert.equal(fake.dir, FAKE_DIR);
-  assert.equal(getRunner(configOf(dir, { BEAK_RUNNER: 'fake' }), { BEAK_FAKE_DIR: 'canned' }).dir, path.join(dir, 'canned'));
+  assert.equal(getRunner(configOf(dir, { BOWERBIRD_RUNNER: 'fake' }), { BOWERBIRD_FAKE_DIR: 'canned' }).dir, path.join(dir, 'canned'));
 });

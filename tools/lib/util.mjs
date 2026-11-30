@@ -119,7 +119,7 @@ export function parseArgs(args, { keys = [], flags = [], valueFlags = [] } = {})
 }
 
 export function usageError(io, command, message, usage) {
-  io.err.write(`beak ${command}: ${message}\n${usage.endsWith('\n') ? usage : `${usage}\n`}`);
+  io.err.write(`bowerbird ${command}: ${message}\n${usage.endsWith('\n') ? usage : `${usage}\n`}`);
   return 2;
 }
 
@@ -131,17 +131,17 @@ export function plural(n, word, many = `${word}s`) {
   return `${n} ${n === 1 ? word : many}`;
 }
 
-/** An expected failure: printed as "beak <command>: <message>" with exit code `code` (1 failure, 2 usage). */
-export class BeakError extends Error {
+/** An expected failure: printed as "bowerbird <command>: <message>" with exit code `code` (1 failure, 2 usage). */
+export class BowerbirdError extends Error {
   constructor(message, code = 1) {
     super(message);
-    this.name = 'BeakError';
+    this.name = 'BowerbirdError';
     this.code = code;
   }
 }
 
 /**
- * Wrap a command body so a BeakError becomes its message on stderr and an exit code.
+ * Wrap a command body so a BowerbirdError becomes its message on stderr and an exit code.
  * `fn(args, io, opts)` returns an exit code. Usage errors (code 2) also print `usage`.
  */
 export function command(name, usage, fn) {
@@ -149,8 +149,8 @@ export function command(name, usage, fn) {
     try {
       return await fn(args, io, opts);
     } catch (err) {
-      if (!(err instanceof BeakError)) throw err;
-      io.err.write(`beak ${name}: ${err.message}\n`);
+      if (!(err instanceof BowerbirdError)) throw err;
+      io.err.write(`bowerbird ${name}: ${err.message}\n`);
       if (err.code === 2) io.err.write(`${usage}\n`);
       return err.code;
     }

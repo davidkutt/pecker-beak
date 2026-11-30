@@ -23,7 +23,7 @@ const OUT = 'out/sales-agent/cold-email/acme-pharma-formal-de.md';
 const prompt = (extra = '') => `## Role\n\nDu schreibst für Acme Pharma.\n\n## Context\n\nGenerika.\n\n## Instructions\n\nSchreibe die E-Mail.${extra}\n\n## Constraints\n\nUnterschrift: {{sender_name}}, {{sender_role}}.\n\n## Output format\n\nNur die E-Mail.\n\n## Examples\n\n(keine)\n`;
 
 function setup({ git = false, editConfig } = {}) {
-  const dir = tempRepo({ prefix: 'beak-approve-', editConfig });
+  const dir = tempRepo({ prefix: 'bowerbird-approve-', editConfig });
   const fake = path.join(dir, 'fake');
   write(fake, 'tester/default.md', read(REPO, 'test/fixtures/fake/tester/default.md'));
   write(fake, 'judge/default.json', JSON.stringify({ auto: { score: 88 } }));
@@ -35,7 +35,7 @@ function setup({ git = false, editConfig } = {}) {
     g('add', '-A');
     g('commit', '-qm', 'init');
   }
-  return { dir, env: { BEAK_RUNNER: 'fake', BEAK_FAKE_DIR: fake }, out: '' };
+  return { dir, env: { BOWERBIRD_RUNNER: 'fake', BOWERBIRD_FAKE_DIR: fake }, out: '' };
 }
 
 async function cli(ctx, fn, ...args) {
@@ -69,8 +69,8 @@ test('approve twice: v2 is current, v1 is archived, index.json lists v2, each ap
     [
       `approved ${OUT} (version 1)`,
       'updated out/sales-agent/index.json (1 prompt)',
-      'committed: beak: approve sales-agent/cold-email/acme-pharma-formal-de v1',
-      'next: ask the user "Did you change anything that should become a rule?"; turn each answer into a Done-when line with beak learn',
+      'committed: bowerbird: approve sales-agent/cold-email/acme-pharma-formal-de v1',
+      'next: ask the user "Did you change anything that should become a rule?"; turn each answer into a Done-when line with bowerbird learn',
       '',
     ].join('\n'),
   );
@@ -82,7 +82,7 @@ test('approve twice: v2 is current, v1 is archived, index.json lists v2, each ap
   });
   assert.equal(v1.body, prompt().trim());
   assert.ok(!fs.existsSync(path.join(ctx.dir, DRAFT)), 'the draft is gone');
-  assert.equal(git(ctx.dir, 'log', '-1', '--format=%s'), 'beak: approve sales-agent/cold-email/acme-pharma-formal-de v1');
+  assert.equal(git(ctx.dir, 'log', '-1', '--format=%s'), 'bowerbird: approve sales-agent/cold-email/acme-pharma-formal-de v1');
   assert.deepEqual(git(ctx.dir, 'show', '--name-only', '--format=', 'HEAD').split('\n').sort(), [OUT, 'out/sales-agent/index.json']);
   assert.match(git(ctx.dir, 'status', '--porcelain'), /\?\? notes\.txt/, 'unrelated files are not committed');
 
@@ -91,7 +91,7 @@ test('approve twice: v2 is current, v1 is archived, index.json lists v2, each ap
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, /^approved out\/sales-agent\/cold-email\/acme-pharma-formal-de\.md \(version 2\)$/m);
   assert.match(r.out, /^archived version 1: out\/sales-agent\/cold-email\/_archive\/acme-pharma-formal-de\.v1\.md$/m);
-  assert.match(r.out, /^committed: beak: approve sales-agent\/cold-email\/acme-pharma-formal-de v2$/m);
+  assert.match(r.out, /^committed: bowerbird: approve sales-agent\/cold-email\/acme-pharma-formal-de v2$/m);
 
   const current = readDoc(read(ctx.dir, OUT));
   assert.equal(current.data.version, 2);
@@ -173,7 +173,7 @@ test('approve: usage and refusals', async () => {
   fs.writeFileSync(path.join(ctx.dir, DRAFT), read(ctx.dir, DRAFT).replace('consumer: sales-agent', 'consumer: billing-agent'));
   r = await cli(ctx, approveCommand, DRAFT);
   assert.equal(r.code, 1);
-  assert.match(r.err, /consumer "billing-agent" is not in beak\.config\.yaml/);
+  assert.match(r.err, /consumer "billing-agent" is not in bowerbird\.config\.yaml/);
   r = await cli(ctx, approveCommand, 'library/tasks/cold-email.md');
   assert.equal(r.code, 1);
   assert.match(r.err, /is not a draft/);
@@ -187,7 +187,7 @@ test('approve lists the run-only criteria from /refine, so they can become Done-
   for (const fn of [testCommand, checkCommand, judgeCommand, scoreCommand]) assert.equal((await cli(ctx, fn, id, '1')).code, 0);
   assert.equal((await cli(ctx, finalizeCommand, id)).code, 0);
   const r = await cli(ctx, approveCommand, DRAFT);
-  assert.match(r.out, /run-only criteria from \/refine \(offer to make them Done-when lines with beak learn\):\n  R1 \[must\] Mention the stock\n/);
+  assert.match(r.out, /run-only criteria from \/refine \(offer to make them Done-when lines with bowerbird learn\):\n  R1 \[must\] Mention the stock\n/);
 });
 
 test('reject with a rule: the draft moves to drafts/_rejected/ with the reason, the line lands in the block with a version bump', async () => {
@@ -294,7 +294,7 @@ test('review and status: report only, holdout details stay hidden', async () => 
   const ctx = setup({ editConfig: (c) => c.replace('max_rounds: 4', 'max_rounds: 1') });
   let r = await cli(ctx, reviewCommand);
   assert.equal(r.out, 'no drafts waiting for review\n');
-  const fake = ctx.env.BEAK_FAKE_DIR;
+  const fake = ctx.env.BOWERBIRD_FAKE_DIR;
   write(fake, 'judge/round-0.json', JSON.stringify({ auto: { score: 80, fail: ['C7@sparse-lead-data', 'C2@cold-first-contact'] } }));
   const id = await makeDraft(ctx);
   const before = listFiles(ctx.dir).map((f) => [f, read(ctx.dir, f)]);
@@ -336,7 +336,7 @@ test('review lists several drafts and names newer block versions', async () => {
   for (const fn of [testCommand, checkCommand, judgeCommand, scoreCommand]) await cli(ctx, fn, id, '0');
   await cli(ctx, finalizeCommand, id);
   let r = await cli(ctx, reviewCommand);
-  assert.match(r.out, /^drafts waiting for review \(name one: beak review <draft>\):\n  drafts\/cold-email\/acme-pharma-formal-de\.md .*\n  drafts\/cold-email\/saas-friendly-en\.md /);
+  assert.match(r.out, /^drafts waiting for review \(name one: bowerbird review <draft>\):\n  drafts\/cold-email\/acme-pharma-formal-de\.md .*\n  drafts\/cold-email\/saas-friendly-en\.md /);
   await cli(ctx, learnCommand, 'formal-de', '--line', 'Uses short paragraphs.');
   r = await cli(ctx, reviewCommand, DRAFT);
   assert.match(r.out, /^- newer blocks since the run: formal-de v1 → v2 \(compose again to use them\)$/m);

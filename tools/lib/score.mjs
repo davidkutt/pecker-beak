@@ -1,4 +1,4 @@
-// `beak score <run> <round>` (plan.md §6): combine checks.json and judge.json into scorecard.json (evidence)
+// `bowerbird score <run> <round>` (plan.md §6): combine checks.json and judge.json into scorecard.json (evidence)
 // and scorecard.md (what the writer reads). pass = every hard check passes AND every [must] criterion passes
 // AND score >= pass_threshold. Holdout inputs count, but the writer only sees whether they passed.
 import fs from 'node:fs';
@@ -6,41 +6,41 @@ import path from 'node:path';
 import { findRoot, loadConfig } from './config.mjs';
 import { roundDigest } from './checks.mjs';
 import { ROUND_FILES, allCriteria, holdoutLabel, loadRun, parseRound, roundDir } from './run.mjs';
-import { BeakError, command, plural, readJson, relPath, writeJson, writeText } from './util.mjs';
+import { BowerbirdError, command, plural, readJson, relPath, writeJson, writeText } from './util.mjs';
 
-const USAGE = 'Usage: beak score <run> <round>';
+const USAGE = 'Usage: bowerbird score <run> <round>';
 const MAX_TOP_ISSUES = 3;
 
 /**
  * Read checks.json and judge.json and make sure scripts wrote them for the files as they are now.
- * Throws BeakError naming the step to run again.
+ * Throws BowerbirdError naming the step to run again.
  */
 export function readEvidence({ run, round }) {
   const dir = roundDir(run.dir, round);
   const digest = roundDigest(run.dir, round, run.inputs);
   const load = (file, generator, step) => {
     const full = path.join(dir, file);
-    const again = `run beak ${step} ${run.id} ${round}`;
-    if (!fs.existsSync(full)) throw new BeakError(`round ${round} has no ${file}: ${again}`);
+    const again = `run bowerbird ${step} ${run.id} ${round}`;
+    if (!fs.existsSync(full)) throw new BowerbirdError(`round ${round} has no ${file}: ${again}`);
     let data;
     try {
       data = readJson(full);
     } catch {
-      throw new BeakError(`round ${round}: ${file} is not valid JSON; only beak ${step} writes it: ${again}`);
+      throw new BowerbirdError(`round ${round}: ${file} is not valid JSON; only bowerbird ${step} writes it: ${again}`);
     }
     if (data.generator !== generator || data.run !== run.id || data.round !== round) {
-      throw new BeakError(`round ${round}: ${file} was not written by beak ${step} for this round; only scripts write evidence: ${again}`);
+      throw new BowerbirdError(`round ${round}: ${file} was not written by bowerbird ${step} for this round; only scripts write evidence: ${again}`);
     }
     if (data.digest !== digest) {
-      throw new BeakError(`round ${round}: the prompt or an output changed after beak ${step} ran: ${again}`);
+      throw new BowerbirdError(`round ${round}: the prompt or an output changed after bowerbird ${step} ran: ${again}`);
     }
     return data;
   };
-  const checks = load(ROUND_FILES.checks, 'beak check', 'check');
-  const judge = load(ROUND_FILES.judge, 'beak judge', 'judge');
+  const checks = load(ROUND_FILES.checks, 'bowerbird check', 'check');
+  const judge = load(ROUND_FILES.judge, 'bowerbird judge', 'judge');
   const want = allCriteria(run).map((c) => c.id).join(',');
   if (judge.criteria.map((c) => c.id).join(',') !== want) {
-    throw new BeakError(`round ${round}: judge.json does not cover the run's current criteria (did /refine add some?): run beak judge ${run.id} ${round}`);
+    throw new BowerbirdError(`round ${round}: judge.json does not cover the run's current criteria (did /refine add some?): run bowerbird judge ${run.id} ${round}`);
   }
   return { checks, judge };
 }
@@ -94,7 +94,7 @@ export function scoreRound({ run, round, checks, judge, threshold }) {
   const holdoutResults = hardResults.filter((r) => r.holdout);
   const holdoutVerdicts = judge.verdicts.filter((v) => v.holdout);
   return {
-    generator: 'beak score',
+    generator: 'bowerbird score',
     run: run.id,
     round,
     pass: hard.pass && must.pass && scoreOk,
@@ -231,7 +231,7 @@ export function renderScorecard({ scorecard: s, run, checks, judge }) {
 }
 
 export const scoreCommand = command('score', USAGE, async (args, io, { cwd = process.cwd(), env = process.env } = {}) => {
-  if (args.length !== 2) throw new BeakError('give the run id and the round number', 2);
+  if (args.length !== 2) throw new BowerbirdError('give the run id and the round number', 2);
   const round = parseRound(args[1]);
   const { config } = loadConfig({ root: findRoot(cwd), env });
   const run = loadRun(config, args[0], cwd);
@@ -245,6 +245,6 @@ export const scoreCommand = command('score', USAGE, async (args, io, { cwd = pro
     `round ${round}: ${scorecard.pass ? 'PASS' : 'FAIL'} (score ${scorecard.score}/${threshold}, hard checks ${scorecard.hard.passed}/${scorecard.hard.total}, [must] ${scorecard.must.passed}/${scorecard.must.total})\n`,
   );
   io.out.write(`wrote ${relPath(config.root, path.join(dir, ROUND_FILES.scorecardMd))}\n`);
-  io.out.write(`next: node tools/beak.mjs loop-status ${run.id}\n`);
+  io.out.write(`next: node tools/bowerbird.mjs loop-status ${run.id}\n`);
   return 0;
 });

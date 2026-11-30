@@ -1,5 +1,5 @@
 // Names → slugs, and "is this block the same thing?" for intake (plan.md §8, step 4).
-// Pure functions: `beak find` and the duplicate guard in `beak save` both use them.
+// Pure functions: `bowerbird find` and the duplicate guard in `bowerbird save` both use them.
 
 const GERMAN = { ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'ae', Ö: 'oe', Ü: 'ue', ß: 'ss', ẞ: 'ss' };
 

@@ -11,13 +11,13 @@ import { loadLibrary } from '../tools/lib/library.mjs';
 import { lint } from '../tools/lib/lint.mjs';
 
 const REPO = fileURLToPath(new URL('..', import.meta.url));
-const CLI = path.join(REPO, 'tools', 'beak.mjs');
+const CLI = path.join(REPO, 'tools', 'bowerbird.mjs');
 const TODAY = '2026-11-07';
 
-/** A temp repo with the real beak.config.yaml and a copy of the example library. */
+/** A temp repo with the real bowerbird.config.yaml and a copy of the example library. */
 function tempRepo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'beak-intake-'));
-  fs.copyFileSync(path.join(REPO, 'beak.config.yaml'), path.join(dir, 'beak.config.yaml'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bowerbird-intake-'));
+  fs.copyFileSync(path.join(REPO, 'bowerbird.config.yaml'), path.join(dir, 'bowerbird.config.yaml'));
   fs.cpSync(path.join(REPO, 'library'), path.join(dir, 'library'), { recursive: true });
   fs.mkdirSync(path.join(dir, 'library', '_intake'));
   return dir;
@@ -51,9 +51,9 @@ const EXAMPLE = 'Hi Sam,  it\'s "Globex" here.\n\nGrüße aus Hamburg';
 const GLOBEX = `---
 id: globex
 type: customer
-version: 1                # set by beak save
+version: 1                # set by bowerbird save
 language: en
-updated: "TODO: YYYY-MM-DD" # set by beak save
+updated: "TODO: YYYY-MM-DD" # set by bowerbird save
 industry: logistics
 default_tone: friendly-en
 ---
@@ -233,7 +233,7 @@ test('save: a new block that looks like an existing one is refused unless --new'
   assert.equal(r.code, 1);
   assert.match(
     r.out,
-    /^library\/_intake\/acme-pharma-gmbh\.md:2: error: looks like a duplicate of library\/customers\/acme-pharma\.md \(customer acme-pharma, version 1, "Acme Pharma \(example customer\)"\)\. If it is the same customer, update that file instead \(stage it with id: acme-pharma\)\. If the user confirms it is a different customer, run beak save again with --new$/m,
+    /^library\/_intake\/acme-pharma-gmbh\.md:2: error: looks like a duplicate of library\/customers\/acme-pharma\.md \(customer acme-pharma, version 1, "Acme Pharma \(example customer\)"\)\. If it is the same customer, update that file instead \(stage it with id: acme-pharma\)\. If the user confirms it is a different customer, run bowerbird save again with --new$/m,
   );
   assert.ok(!fs.existsSync(path.join(dir, 'library/customers/acme-pharma-gmbh.md')));
 
@@ -277,7 +277,7 @@ test('save: staged files must say where they go, and must not already be in the 
   stage(dir, 'c.md', 'no frontmatter\n');
   let r = await save(dir, 'library/_intake/a.md', 'library/_intake/b.md', 'library/_intake/c.md');
   assert.equal(r.code, 1);
-  assert.match(r.out, /^library\/_intake\/a\.md:2: error: id "Globex Two" must be a lowercase slug .* \(beak find suggests one\)$/m);
+  assert.match(r.out, /^library\/_intake\/a\.md:2: error: id "Globex Two" must be a lowercase slug .* \(bowerbird find suggests one\)$/m);
   assert.match(r.out, /^library\/_intake\/b\.md:3: error: type "person" must be one of: task, scenario, customer, industry, tone, context; it decides which folder the block goes in$/m);
   assert.match(r.out, /^library\/_intake\/c\.md:1: error: must start with YAML frontmatter/m);
   assert.match(r.out, /^not saved: 3 errors, nothing written/m);
@@ -329,19 +329,19 @@ test('save: usage errors', async () => {
   }
 });
 
-test('beak find and beak save work through the CLI from a subdirectory', () => {
+test('bowerbird find and bowerbird save work through the CLI from a subdirectory', () => {
   const dir = tempRepo();
   stage(dir, 'globex.md', GLOBEX.replace('industry: logistics', 'industry: saas'));
   const cwd = path.join(dir, 'library', '_intake');
-  const beak = (...args) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env: { ...process.env, BEAK_RUNNER: '' } });
-  let r = beak('find', 'Globex', 'type=customer');
+  const bowerbird = (...args) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env: { ...process.env, BOWERBIRD_RUNNER: '' } });
+  let r = bowerbird('find', 'Globex', 'type=customer');
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout, 'slug: globex\nnew: library/customers/globex.md\n');
-  r = beak('save', 'globex.md');
+  r = bowerbird('save', 'globex.md');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /^created library\/customers\/globex\.md \(customer globex, version 1\)$/m);
-  assert.match(read(dir, 'library/customers/globex.md'), new RegExp(`^updated: ${localDate()} # set by beak save$`, 'm'));
-  r = beak('find', 'Globex', 'type=customer');
+  assert.match(read(dir, 'library/customers/globex.md'), new RegExp(`^updated: ${localDate()} # set by bowerbird save$`, 'm'));
+  r = bowerbird('find', 'Globex', 'type=customer');
   assert.match(r.stdout, /^exact: library\/customers\/globex\.md \(customer globex, version 1, "Globex Logistics"\)$/m);
 });
 

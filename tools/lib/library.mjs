@@ -7,7 +7,7 @@ import { BLOCK_TYPES, TYPE_BY_DIR, parseBlock, validateBlock } from './blocks.mj
 /**
  * Load and check all blocks. Never throws for content problems.
  * `overlay` (Map: absolute file path → text) loads those files as if they were on disk, replacing a file
- * that is: `beak save` uses it to validate staged blocks in the context of the library before writing them.
+ * that is: `bowerbird save` uses it to validate staged blocks in the context of the library before writing them.
  * Returns { blocks, byType, findings }:
  *   blocks:  parsed blocks (see parseBlock) with `path`, `type` and `id` taken from folder and filename
  *   byType:  { task: Map(id → block), … } keyed by filename, which is how other blocks refer to them

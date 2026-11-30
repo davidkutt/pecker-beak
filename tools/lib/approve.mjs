@@ -1,14 +1,14 @@
 // Approve, reject and learn (plan.md §9, §10):
-//   beak approve <draft> [--golden]   route to out/<consumer>/<task>/<variant>.md, archive, index.json, commit
-//   beak reject <draft> --reason "…" [--block <id> --line "…" [--must]] [--check]
-//   beak learn <block> --line "…" [--must] [--check]   a Done-when line from feedback (approve, /refine notes)
+//   bowerbird approve <draft> [--golden]   route to out/<consumer>/<task>/<variant>.md, archive, index.json, commit
+//   bowerbird reject <draft> --reason "…" [--block <id> --line "…" [--must]] [--check]
+//   bowerbird learn <block> --line "…" [--must] [--check]   a Done-when line from feedback (approve, /refine notes)
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { findRoot, loadConfig } from './config.mjs';
 import { REJECTED_DIR, draftChecks, draftRun, editedAfterLoop, findDraft } from './drafts.mjs';
 import { applyEdit, planDoneWhen, planGolden, reloadLibrary } from './library-edit.mjs';
-import { BeakError, cmp, command, localDate, parseArgs, plural, readDoc, relPath, writeDoc, writeJson, writeText } from './util.mjs';
+import { BowerbirdError, cmp, command, localDate, parseArgs, plural, readDoc, relPath, writeDoc, writeJson, writeText } from './util.mjs';
 
 export const ARCHIVE_DIR = '_archive';
 export const INDEX_FILE = 'index.json';
@@ -76,21 +76,21 @@ export function gitCommit(root, paths, message) {
 // approve
 
 /**
- * Approve a draft. Returns a summary. Refuses (BeakError) when the draft is not waiting for review, its
+ * Approve a draft. Returns a summary. Refuses (BowerbirdError) when the draft is not waiting for review, its
  * consumer is unknown, or its prompt fails a hard check as it is now (out/ only gets prompts that pass them).
  */
 export function approveDraft({ config, draft, golden = false, now = new Date() }) {
   const { data, body } = draft;
-  if (data.status !== 'needs-review') throw new BeakError(`${draft.rel} has status "${data.status}", not needs-review`);
+  if (data.status !== 'needs-review') throw new BowerbirdError(`${draft.rel} has status "${data.status}", not needs-review`);
   if (!config.consumers.includes(data.consumer)) {
-    throw new BeakError(`consumer "${data.consumer}" is not in beak.config.yaml (consumers: ${config.consumers.join(', ')})`);
+    throw new BowerbirdError(`consumer "${data.consumer}" is not in bowerbird.config.yaml (consumers: ${config.consumers.join(', ')})`);
   }
   const run = draftRun(config, draft);
   const edited = editedAfterLoop(draft);
   const failed = draftChecks(draft, run).filter((r) => !r.pass);
   if (failed.length) {
     const list = failed.map((r) => `  ${r.check}${r.value !== null ? ` "${r.value}"` : ''}: ${r.detail}`).join('\n');
-    throw new BeakError(`the draft fails ${plural(failed.length, 'hard check')} on its prompt; fix ${draft.rel} and approve again:\n${list}`);
+    throw new BowerbirdError(`the draft fails ${plural(failed.length, 'hard check')} on its prompt; fix ${draft.rel} and approve again:\n${list}`);
   }
 
   const today = localDate(now);
@@ -101,10 +101,10 @@ export function approveDraft({ config, draft, golden = false, now = new Date() }
   if (fs.existsSync(target)) {
     previous = readDoc(fs.readFileSync(target, 'utf8'));
     const v = previous?.data.version;
-    if (!Number.isInteger(v) || v < 1) throw new BeakError(`${relPath(config.root, target)} has no valid version; fix it by hand first`);
+    if (!Number.isInteger(v) || v < 1) throw new BowerbirdError(`${relPath(config.root, target)} has no valid version; fix it by hand first`);
     version = v + 1;
     archived = path.join(path.dirname(target), ARCHIVE_DIR, `${data.variant}.v${v}.md`);
-    if (fs.existsSync(archived)) throw new BeakError(`${relPath(config.root, archived)} exists already; the archive never overwrites a version`);
+    if (fs.existsSync(archived)) throw new BowerbirdError(`${relPath(config.root, archived)} exists already; the archive never overwrites a version`);
   }
 
   const goldenRel = relPath(config.root, target);
@@ -139,7 +139,7 @@ export function approveDraft({ config, draft, golden = false, now = new Date() }
   const taskDir = path.dirname(draft.file);
   if (!fs.readdirSync(taskDir).length) fs.rmdirSync(taskDir);
 
-  const message = `beak: approve ${data.consumer}/${data.task}/${data.variant} v${version}`;
+  const message = `bowerbird: approve ${data.consumer}/${data.task}/${data.variant} v${version}`;
   let commit = null;
   if (config.git.commit_on_approve) {
     const paths = [target, archived, indexFile, draft.file, goldenEdit?.block.path].filter(Boolean).map((p) => relPath(config.root, p));
@@ -148,10 +148,10 @@ export function approveDraft({ config, draft, golden = false, now = new Date() }
   return { target, version, archived, indexFile, index, goldenEdit, edited, commit, message, run };
 }
 
-export const approveCommand = command('approve', 'Usage: beak approve <draft> [--golden]', async (args, io, { cwd = process.cwd(), env = process.env, now = new Date() } = {}) => {
+export const approveCommand = command('approve', 'Usage: bowerbird approve <draft> [--golden]', async (args, io, { cwd = process.cwd(), env = process.env, now = new Date() } = {}) => {
   const { flags, positional, problems } = parseArgs(args, { flags: ['golden'] });
-  if (problems.length) throw new BeakError(problems[0], 2);
-  if (positional.length !== 1) throw new BeakError('name one draft, e.g. drafts/cold-email/acme-pharma-formal-de.md', 2);
+  if (problems.length) throw new BowerbirdError(problems[0], 2);
+  if (positional.length !== 1) throw new BowerbirdError('name one draft, e.g. drafts/cold-email/acme-pharma-formal-de.md', 2);
   const { config } = loadConfig({ root: findRoot(cwd), env });
   const draft = findDraft(config, positional[0], cwd);
   const r = approveDraft({ config, draft, golden: Boolean(flags.golden), now });
@@ -171,10 +171,10 @@ export const approveCommand = command('approve', 'Usage: beak approve <draft> [-
   else if (r.commit) io.out.write(`warning: not committed (${r.commit.reason}); commit the files above yourself\n`);
   const notes = r.run?.extra?.criteria ?? [];
   if (notes.length) {
-    io.out.write('run-only criteria from /refine (offer to make them Done-when lines with beak learn):\n');
+    io.out.write('run-only criteria from /refine (offer to make them Done-when lines with bowerbird learn):\n');
     for (const c of notes) io.out.write(`  ${c.id} [must] ${c.text}\n`);
   }
-  io.out.write('next: ask the user "Did you change anything that should become a rule?"; turn each answer into a Done-when line with beak learn\n');
+  io.out.write('next: ask the user "Did you change anything that should become a rule?"; turn each answer into a Done-when line with bowerbird learn\n');
   return 0;
 });
 
@@ -190,9 +190,9 @@ export function rejectedPath(config, draft) {
 }
 
 export function rejectDraft({ config, draft, reason, block, line, must = false, check = false, now = new Date() }) {
-  if (draft.data.status !== 'needs-review') throw new BeakError(`${draft.rel} has status "${draft.data.status}", not needs-review`);
+  if (draft.data.status !== 'needs-review') throw new BowerbirdError(`${draft.rel} has status "${draft.data.status}", not needs-review`);
   const text = reason.trim();
-  if (!text) throw new BeakError('give the reason with --reason "…"', 2);
+  if (!text) throw new BowerbirdError('give the reason with --reason "…"', 2);
   const today = localDate(now);
   const edit = block ? planDoneWhen({ config, library: reloadLibrary(config), ref: block, criterion: line, must, today }) : null;
   const target = rejectedPath(config, draft);
@@ -213,13 +213,13 @@ export function rejectDraft({ config, draft, reason, block, line, must = false, 
 
 export const rejectCommand = command(
   'reject',
-  'Usage: beak reject <draft> --reason "…" [--block <id> --line "…" [--must]] [--check]',
+  'Usage: bowerbird reject <draft> --reason "…" [--block <id> --line "…" [--must]] [--check]',
   async (args, io, { cwd = process.cwd(), env = process.env, now = new Date() } = {}) => {
     const { flags, positional, problems } = parseArgs(args, { flags: ['must', 'check'], valueFlags: ['reason', 'block', 'line'] });
-    if (problems.length) throw new BeakError(problems[0], 2);
-    if (positional.length !== 1) throw new BeakError('name one draft, then --reason "…"', 2);
-    if (flags.reason === undefined) throw new BeakError('give the reason with --reason "…"', 2);
-    if ((flags.block === undefined) !== (flags.line === undefined)) throw new BeakError('--block and --line go together: the block the rule belongs in, and the rule', 2);
+    if (problems.length) throw new BowerbirdError(problems[0], 2);
+    if (positional.length !== 1) throw new BowerbirdError('name one draft, then --reason "…"', 2);
+    if (flags.reason === undefined) throw new BowerbirdError('give the reason with --reason "…"', 2);
+    if ((flags.block === undefined) !== (flags.line === undefined)) throw new BowerbirdError('--block and --line go together: the block the rule belongs in, and the rule', 2);
     const { config } = loadConfig({ root: findRoot(cwd), env });
     const draft = findDraft(config, positional[0], cwd);
     const check = Boolean(flags.check);
@@ -237,11 +237,11 @@ export const rejectCommand = command(
 // ---------------------------------------------------------------------------------------------------------
 // learn
 
-export const learnCommand = command('learn', 'Usage: beak learn <block> --line "…" [--must] [--check]', async (args, io, { cwd = process.cwd(), env = process.env, now = new Date() } = {}) => {
+export const learnCommand = command('learn', 'Usage: bowerbird learn <block> --line "…" [--must] [--check]', async (args, io, { cwd = process.cwd(), env = process.env, now = new Date() } = {}) => {
   const { flags, positional, problems } = parseArgs(args, { flags: ['must', 'check'], valueFlags: ['line'] });
-  if (problems.length) throw new BeakError(problems[0], 2);
-  if (positional.length !== 1) throw new BeakError('name one block (id or type/id), then --line "…"', 2);
-  if (flags.line === undefined) throw new BeakError('give the criterion with --line "…"', 2);
+  if (problems.length) throw new BowerbirdError(problems[0], 2);
+  if (positional.length !== 1) throw new BowerbirdError('name one block (id or type/id), then --line "…"', 2);
+  if (flags.line === undefined) throw new BowerbirdError('give the criterion with --line "…"', 2);
   const { config } = loadConfig({ root: findRoot(cwd), env });
   const edit = planDoneWhen({ config, library: reloadLibrary(config), ref: positional[0], criterion: flags.line, must: Boolean(flags.must), today: localDate(now) });
   if (!flags.check) applyEdit(edit);

@@ -21,8 +21,8 @@ function blockAfter(heading, lang) {
 
 /** A scratch clone-like copy: what a newcomer has after `git clone` and `npm install`. */
 function scratchRepo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'beak-readme-'));
-  for (const p of ['beak.config.yaml', 'package.json', 'library', 'tools', 'docs/examples', 'test/fixtures/fake', '.gitignore']) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bowerbird-readme-'));
+  for (const p of ['bowerbird.config.yaml', 'package.json', 'library', 'tools', 'docs/examples', 'test/fixtures/fake', '.gitignore']) {
     fs.cpSync(path.join(REPO, p), path.join(dir, p), { recursive: true });
   }
   fs.symlinkSync(path.join(REPO, 'node_modules'), path.join(dir, 'node_modules'), 'dir');
@@ -36,8 +36,8 @@ function scratchRepo() {
 }
 
 test('README: every documented script and slash command exists', async () => {
-  const { COMMANDS } = await import('../tools/beak.mjs');
-  for (const c of COMMANDS) assert.ok(README.includes(c.name), `README should mention beak ${c.name}`);
+  const { COMMANDS } = await import('../tools/bowerbird.mjs');
+  for (const c of COMMANDS) assert.ok(README.includes(c.name), `README should mention bowerbird ${c.name}`);
   for (const f of fs.readdirSync(path.join(REPO, '.pi', 'prompts'))) {
     assert.ok(README.includes(`/${f.replace(/\.md$/, '')}`), `README should mention /${f.replace(/\.md$/, '')}`);
   }
@@ -46,12 +46,12 @@ test('README: every documented script and slash command exists', async () => {
 test('README: "Try it without a model" runs end to end, and the consumer snippet reads the result', () => {
   const dir = scratchRepo();
   const shell = blockAfter('## Try it without a model', 'bash');
-  const r = spawnSync('bash', ['-e', '-c', shell], { cwd: dir, encoding: 'utf8', env: { ...process.env, BEAK_RUNNER: '', BEAK_FAKE_DIR: '' } });
+  const r = spawnSync('bash', ['-e', '-c', shell], { cwd: dir, encoding: 'utf8', env: { ...process.env, BOWERBIRD_RUNNER: '', BOWERBIRD_FAKE_DIR: '' } });
   assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
   assert.match(r.stdout, /^STOP pass$/m);
   assert.match(r.stdout, /^draft: drafts\/cold-email\/acme-pharma-formal-de\.md \(status: needs-review\)$/m);
   assert.match(r.stdout, /^approved out\/sales-agent\/cold-email\/acme-pharma-formal-de\.md \(version 1\)$/m);
-  assert.match(r.stdout, /^committed: beak: approve sales-agent\/cold-email\/acme-pharma-formal-de v1$/m);
+  assert.match(r.stdout, /^committed: bowerbird: approve sales-agent\/cold-email\/acme-pharma-formal-de v1$/m);
   assert.match(r.stdout, /Approved prompts:\n  sales-agent: 1 prompt/);
 
   const snippet = blockAfter('## How a consumer agent reads', 'js');

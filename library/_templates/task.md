@@ -1,9 +1,9 @@
 ---
 id: "TODO: slug, same as the filename (e.g. cold-email)"
 type: task
-version: 1                # set by beak save
-updated: "TODO: YYYY-MM-DD" # set by beak save
-consumer: "TODO: agent name from beak.config.yaml consumers"
+version: 1                # set by bowerbird save
+updated: "TODO: YYYY-MM-DD" # set by bowerbird save
+consumer: "TODO: agent name from bowerbird.config.yaml consumers"
 output_format:            # the sections the generated prompt must have, in order
   - Role
   - Context
@@ -15,7 +15,7 @@ test_inputs:              # scenario ids, or inline entries: { id: short-slug, i
   - "TODO: scenario id"
 runtime_vars: []          # placeholders the consumer fills at runtime, e.g. [sender_name]
 # default_tone: tone id used when neither customer nor run names one
-# golden: path to the approved reference prompt (set by `beak approve --golden`)
+# golden: path to the approved reference prompt (set by `bowerbird approve --golden`)
 # language: de            # optional; usually comes from the customer or tone
 checks:
   output:                 # checked on what the consumer agent writes

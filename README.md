@@ -1,8 +1,10 @@
-# Beak
+# bowerbird
 
-Beak is a harness that writes prompts. The tasks repeat; the context changes each time: customers, industries, scenarios, tones. Beak keeps those as small, versioned building blocks. It composes them into a prompt and improves the prompt in a quality loop (test → judge → revise). A human approves the result, and Beak routes it to the agent that uses it (`out/<consumer>/`).
+Bowerbirds build a bower from what they collect, and the bower is inspected and rebuilt. bowerbird is a harness that writes prompts. The tasks repeat; the context changes each time: customers, industries, scenarios, tones. bowerbird keeps those as small, versioned building blocks. It composes them into a prompt and improves the prompt in a quality loop (test → judge → revise). A human approves the result, and bowerbird routes it to the agent that uses it (`out/<consumer>/`).
 
 One great prompt beats 100 mediocre ones.
+
+The repository is `davidkutt/bowerbird-prompt-harness`; code and docs call it bowerbird (pecker-beak, "Beak", until 29 November 2026; CLI `beak`, config `beak.config.yaml`).
 
 ```text
  intake ─▶ library
@@ -17,7 +19,7 @@ One great prompt beats 100 mediocre ones.
                                    /reject  ─▶ a new "Done when" line in the right block
 ```
 
-You talk to Beak in [pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent). The model in your pi session (GLM-5.3 by default) writes the prompts. Small Node scripts (`node tools/beak.mjs …`) do everything that decides something: they merge the blocks, run the tests, check the outputs, call the judge, score each round, decide when the loop stops, and version and route what you approve. Every round leaves its evidence on disk.
+You talk to bowerbird in [pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent). The model in your pi session (GLM-5.3 by default) writes the prompts. Small Node scripts (`node tools/bowerbird.mjs …`) do everything that decides something: they merge the blocks, run the tests, check the outputs, call the judge, score each round, decide when the loop stops, and version and route what you approve. Every round leaves its evidence on disk.
 
 **Status:** all milestones are built (plan §13). The library that ships is an example with a fictional customer, Acme Pharma; it will be replaced by real pilot tasks.
 
@@ -37,12 +39,12 @@ You talk to Beak in [pi](https://www.npmjs.com/package/@earendil-works/pi-coding
 
 - Node ≥ 22
 - [pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent): `npm install -g @earendil-works/pi-coding-agent` (verified with 1.5.0)
-- An OpenRouter API key: Beak's models (GLM-5.3, DeepSeek V4 Flash) are called through OpenRouter.
+- An OpenRouter API key: bowerbird's models (GLM-5.3, DeepSeek V4 Flash) are called through OpenRouter.
 
 ```bash
-git clone https://github.com/davidkutt/pecker-beak && cd pecker-beak
+git clone https://github.com/davidkutt/bowerbird-prompt-harness && cd bowerbird
 npm install
-node tools/beak.mjs --help
+node tools/bowerbird.mjs --help
 ```
 
 Give pi your key, either as `OPENROUTER_API_KEY` in your environment or with `/login` inside pi.
@@ -53,7 +55,7 @@ Start pi from the repo root:
 pi
 ```
 
-The first time, pi asks whether to trust the folder. Say yes (or run `/trust`, or start with `pi --approve`). **Beak's slash commands and skills only load in a trusted folder.** `AGENTS.md`, the rules pi follows here, loads either way.
+The first time, pi asks whether to trust the folder. Say yes (or run `/trust`, or start with `pi --approve`). **bowerbird's slash commands and skills only load in a trusted folder.** `AGENTS.md`, the rules pi follows here, loads either way.
 
 ## Walkthrough: from a new customer to an approved prompt
 
@@ -74,15 +76,15 @@ Cheers,
 Jana
 ```
 
-The `beak-intake` skill:
+The `bowerbird-intake` skill:
 
-1. checks for existing blocks with `beak find` (a customer you mention again is updated, not duplicated),
+1. checks for existing blocks with `bowerbird find` (a customer you mention again is updated, not duplicated),
 2. asks at most three questions about missing required fields (here: which tone and industry, proposing defaults),
 3. stages `library/_intake/globex-logistics.md` (plus a `logistics` industry stub if that industry is new) with your examples **verbatim**,
-4. shows you the files and what `beak save --check` says, and
-5. saves them when you say yes. `beak save` sets `version` and `updated`, lints the blocks, and refuses to change an existing example unless you asked for it.
+4. shows you the files and what `bowerbird save --check` says, and
+5. saves them when you say yes. `bowerbird save` sets `version` and `updated`, lints the blocks, and refuses to change an existing example unless you asked for it.
 
-`/add <text>` works for short requests without examples. pi strips quotes and line breaks from slash-command arguments, so Beak never takes examples from `/add` text. `/skill:beak-intake <text>` passes text through unchanged.
+`/add <text>` works for short requests without examples. pi strips quotes and line breaks from slash-command arguments, so bowerbird never takes examples from `/add` text. `/skill:bowerbird-intake <text>` passes text through unchanged.
 
 Later changes work the same way: "Globex never wants prices in the first email." updates the block and bumps its version.
 
@@ -96,7 +98,7 @@ Arguments are `key=value` with ids from the library: `task` (required), `custome
 
 What happens:
 
-- `beak bundle` creates `runs/<run-id>/` (for example `runs/20261107-0930-cold-email-acme-pharma-formal-de/`). `bundle.md` holds the blocks in a fixed order, the merged hard checks, the judge's criteria and the test inputs; `rubric.json`, `meta.json` and `inputs.json` hold the same for the scripts. The run records the block versions and the models, so it can be reproduced.
+- `bowerbird bundle` creates `runs/<run-id>/` (for example `runs/20261107-0930-cold-email-acme-pharma-formal-de/`). `bundle.md` holds the blocks in a fixed order, the merged hard checks, the judge's criteria and the test inputs; `rubric.json`, `meta.json` and `inputs.json` hold the same for the scripts. The run records the block versions and the models, so it can be reproduced.
 - pi reads `bundle.md` and writes `round-0/prompt.md`: the system prompt for the consumer agent, with the sections the task asks for (Role, Context, Instructions, Constraints, Output format, Examples), in the target language, with the library's examples verbatim and only the task's runtime variables as placeholders (`{{sender_name}}`).
 
 ### 3. The quality loop
@@ -105,11 +107,11 @@ pi then runs one round after another, each with the same five scripts:
 
 | Step | Script | Writes (in `round-N/`) |
 |---|---|---|
-| test | `beak test <run> N` | `outputs/<input>.md`: the tester model runs the prompt on each test input, in a clean pi process that sees nothing of Beak |
-| check | `beak check <run> N` | `checks.json`: required sections, banned and required phrases, length limits, no stray placeholders |
-| judge | `beak judge <run> N` | `judge.json`: the judge model grades every output against every criterion; a pass needs a verbatim quote from the output |
-| score | `beak score <run> N` | `scorecard.json`, `scorecard.md`: pass = all hard checks, all `[must]` criteria and a score ≥ 85 |
-| decide | `beak loop-status <run>` | prints `CONTINUE` or `STOP <reason>` |
+| test | `bowerbird test <run> N` | `outputs/<input>.md`: the tester model runs the prompt on each test input, in a clean pi process that sees nothing of bowerbird |
+| check | `bowerbird check <run> N` | `checks.json`: required sections, banned and required phrases, length limits, no stray placeholders |
+| judge | `bowerbird judge <run> N` | `judge.json`: the judge model grades every output against every criterion; a pass needs a verbatim quote from the output |
+| score | `bowerbird score <run> N` | `scorecard.json`, `scorecard.md`: pass = all hard checks, all `[must]` criteria and a score ≥ 85 |
+| decide | `bowerbird loop-status <run>` | prints `CONTINUE` or `STOP <reason>` |
 
 On `CONTINUE`, pi copies the prompt to the next round, fixes only the scorecard's top issues (at most three) and records what it changed in `changes.md`. The loop stops on:
 
@@ -120,7 +122,7 @@ On `CONTINUE`, pi copies the prompt to the next round, fixes only the scorecard'
 
 One test input is a **holdout**: it is tested and judged like the others, but pi only sees whether it passed. That keeps the prompt from being tuned to the visible examples.
 
-On `STOP`, `beak finalize` copies the **best** round (the highest score among passing rounds, else the highest score), not the last one, to `drafts/cold-email/acme-pharma-formal-de.md` with `status: needs-review`. pi shows you the score per round, what still fails, a sample output and the draft path.
+On `STOP`, `bowerbird finalize` copies the **best** round (the highest score among passing rounds, else the highest score), not the last one, to `drafts/cold-email/acme-pharma-formal-de.md` with `status: needs-review`. pi shows you the score per round, what still fails, a sample output and the draft path.
 
 Not happy with the direction? Steer it:
 
@@ -136,7 +138,7 @@ The note becomes a `[must]` criterion for this run only, and the loop gets up to
 /review
 ```
 
-`beak review` reports on the draft: the rounds, what still fails and the judge's suggested fixes, a sample output, and a diff against the task's golden prompt (once there is one). It changes nothing. You may edit the draft afterwards, by hand or by asking pi; review then reruns the prompt's hard checks on your edited version.
+`bowerbird review` reports on the draft: the rounds, what still fails and the judge's suggested fixes, a sample output, and a diff against the task's golden prompt (once there is one). It changes nothing. You may edit the draft afterwards, by hand or by asking pi; review then reruns the prompt's hard checks on your edited version.
 
 ### 5. Approve, or reject with a reason
 
@@ -144,14 +146,14 @@ The note becomes a `[must]` criterion for this run only, and the loop gets up to
 /approve drafts/cold-email/acme-pharma-formal-de.md --golden
 ```
 
-`beak approve`:
+`bowerbird approve`:
 
 - writes `out/sales-agent/cold-email/acme-pharma-formal-de.md` with `status: approved` and `version: 1` (the next approval of the same variant becomes version 2, and version 1 moves to `_archive/acme-pharma-formal-de.v1.md`),
 - regenerates `out/sales-agent/index.json`,
 - with `--golden`, makes this prompt the task's structural reference for future runs,
-- commits exactly these files: `beak: approve sales-agent/cold-email/acme-pharma-formal-de v1`.
+- commits exactly these files: `bowerbird: approve sales-agent/cold-email/acme-pharma-formal-de v1`.
 
-pi then asks whether you changed anything that should become a rule; each answer becomes a new "Done when" line in the block you choose (`beak learn`).
+pi then asks whether you changed anything that should become a rule; each answer becomes a new "Done when" line in the block you choose (`bowerbird learn`).
 
 Or reject it:
 
@@ -159,12 +161,12 @@ Or reject it:
 /reject drafts/cold-email/acme-pharma-formal-de.md too pushy, it asks for a call twice
 ```
 
-pi proposes one "Done when" line ("Asks for at most one thing.") and the block it belongs in (task, customer, industry or tone), and writes it when you confirm, with `(learned <date>)` and a version bump. The draft moves to `drafts/_rejected/`. The next `/compose` of that variant is judged against the new rule, so Beak learns from every rejection.
+pi proposes one "Done when" line ("Asks for at most one thing.") and the block it belongs in (task, customer, industry or tone), and writes it when you confirm, with `(learned <date>)` and a version bump. The draft moves to `drafts/_rejected/`. The next `/compose` of that variant is judged against the new rule, so bowerbird learns from every rejection.
 
 ### 6. Where things stand
 
 ```text
-/beak-status
+/bowerbird-status
 ```
 
 Drafts waiting for review, recent runs with their best score and stop reason, and the approved prompts per consumer.
@@ -173,34 +175,34 @@ Drafts waiting for review, recent runs with their best score and stop reason, an
 
 The **fake runner** answers test and judge calls from canned files in `test/fixtures/fake/` instead of calling a model. With it you can run the whole flow from the shell in a minute, without pi or a key. The canned judge passes everything, so the loop stops after round 0.
 
-`beak approve` commits, so try this on a scratch branch:
+`bowerbird approve` commits, so try this on a scratch branch:
 
 ```bash
-git switch -c try-beak
-export BEAK_RUNNER=fake
+git switch -c try-bowerbird
+export BOWERBIRD_RUNNER=fake
 
-node tools/beak.mjs bundle task=cold-email customer=acme-pharma
+node tools/bowerbird.mjs bundle task=cold-email customer=acme-pharma
 RUN=$(ls -t runs | head -1)                     # the run id bundle printed
 cp docs/examples/round-0-prompt.md runs/$RUN/round-0/prompt.md   # pi's job, normally
 
-node tools/beak.mjs test $RUN 0
-node tools/beak.mjs check $RUN 0
-node tools/beak.mjs judge $RUN 0
-node tools/beak.mjs score $RUN 0
-node tools/beak.mjs loop-status $RUN            # STOP pass
-node tools/beak.mjs finalize $RUN               # → drafts/cold-email/acme-pharma-formal-de.md
-node tools/beak.mjs review
-node tools/beak.mjs approve drafts/cold-email/acme-pharma-formal-de.md
-node tools/beak.mjs status
+node tools/bowerbird.mjs test $RUN 0
+node tools/bowerbird.mjs check $RUN 0
+node tools/bowerbird.mjs judge $RUN 0
+node tools/bowerbird.mjs score $RUN 0
+node tools/bowerbird.mjs loop-status $RUN            # STOP pass
+node tools/bowerbird.mjs finalize $RUN               # → drafts/cold-email/acme-pharma-formal-de.md
+node tools/bowerbird.mjs review
+node tools/bowerbird.mjs approve drafts/cold-email/acme-pharma-formal-de.md
+node tools/bowerbird.mjs status
 ```
 
-Look at `runs/$RUN/round-0/scorecard.md` (what pi reads between rounds) and `out/sales-agent/`. Afterwards: `git switch - && git branch -D try-beak && rm -rf runs`.
+Look at `runs/$RUN/round-0/scorecard.md` (what pi reads between rounds) and `out/sales-agent/`. Afterwards: `git switch - && git branch -D try-bowerbird && rm -rf runs`.
 
 `test/fixtures/fake/README.md` explains how to make the fake runner fail, score low or reject a criterion.
 
 ## How a consumer agent reads `out/`
 
-Approved prompts live at a stable path, one folder per consumer agent (`consumers:` in `beak.config.yaml`):
+Approved prompts live at a stable path, one folder per consumer agent (`consumers:` in `bowerbird.config.yaml`):
 
 ```text
 out/sales-agent/
@@ -268,12 +270,12 @@ A consumer in another repository can pull this repo's `out/` folder as a git sub
 - **Examples**: verbatim, labelled `Good:` or `Bad:`.
 - **Done when**: one observable criterion per line; these become the judge's criteria. `[must]` makes one blocking, and `(learned <date>)` marks a line that came from a rejection.
 
-Rules a script can check go into the frontmatter (`checks.output.banned`, `max_words`, …). Blank templates are in `library/_templates/`; the full format is in `plan.md` §4. Change blocks through intake (or `beak reject` / `beak learn` after a review), so the version and date stay right.
+Rules a script can check go into the frontmatter (`checks.output.banned`, `max_words`, …). Blank templates are in `library/_templates/`; the full format is in `plan.md` §4. Change blocks through intake (or `bowerbird reject` / `bowerbird learn` after a review), so the version and date stay right.
 
 ```bash
-node tools/beak.mjs lint                                   # the whole library
-node tools/beak.mjs find Acme Pharma type=customer         # is there a block like this?
-node tools/beak.mjs save library/_intake/acme-pharma.md --check
+node tools/bowerbird.mjs lint                                   # the whole library
+node tools/bowerbird.mjs find Acme Pharma type=customer         # is there a block like this?
+node tools/bowerbird.mjs save library/_intake/acme-pharma.md --check
 ```
 
 ## Picking a model
@@ -281,7 +283,7 @@ node tools/beak.mjs save library/_intake/acme-pharma.md --check
 There are two models to choose from: **GLM-5.3** and **DeepSeek V4 Flash**.
 
 - **Writer** (your pi session): starts on GLM-5.3. Press **Ctrl+P** to switch to DeepSeek V4 Flash and back. The default lives in `.pi/settings.json`.
-- **Tester and judge** (run by Beak's scripts): set in `beak.config.yaml` under `roles:`. The default is GLM-5.3 testing and DeepSeek V4 Flash judging. To swap, change the names:
+- **Tester and judge** (run by bowerbird's scripts): set in `bowerbird.config.yaml` under `roles:`. The default is GLM-5.3 testing and DeepSeek V4 Flash judging. To swap, change the names:
 
   ```yaml
   roles:
@@ -293,7 +295,7 @@ Tester and judge can be the same model or different ones. For a single run, pick
 
 To add another model, add it under `models:` and to `enabledModels` in `.pi/settings.json`.
 
-The loop's limits (`max_rounds`, `pass_threshold`, `min_delta`, `patience`, number of test and holdout inputs, `judge_samples`) are under `loop:` in `beak.config.yaml`. A run keeps the values it started with.
+The loop's limits (`max_rounds`, `pass_threshold`, `min_delta`, `patience`, number of test and holdout inputs, `judge_samples`) are under `loop:` in `bowerbird.config.yaml`. A run keeps the values it started with.
 
 ## Commands
 
@@ -307,9 +309,9 @@ In pi:
 | `/review [draft]` | Report on a draft (changes nothing) |
 | `/approve <draft> [--golden]` | Route the draft to `out/`, archive the old version, commit |
 | `/reject <draft> <reason>` | Reject the draft; the reason becomes a Done-when line where you choose |
-| `/beak-status` | Drafts, recent runs, approved prompts |
+| `/bowerbird-status` | Drafts, recent runs, approved prompts |
 
-The scripts behind them (`node tools/beak.mjs <command> --help` for details):
+The scripts behind them (`node tools/bowerbird.mjs <command> --help` for details):
 
 | Script | Does |
 |---|---|
@@ -330,31 +332,31 @@ Exit codes: `0` ok, `1` failure, `2` usage error.
 
 ## Troubleshooting
 
-**`/compose` (or another slash command) arrives as plain text, or pi does not know the Beak skills.** The folder is not trusted. Run `/trust` in pi, or start it with `pi --approve`.
+**`/compose` (or another slash command) arrives as plain text, or pi does not know the bowerbird skills.** The folder is not trusted. Run `/trust` in pi, or start it with `pi --approve`.
 
 **A skill or command vanished after you edited it.** Its frontmatter is probably invalid YAML (a `: ` inside an unquoted value); pi drops such a file without a warning. `npm test` checks every skill and template.
 
-**`beak test` fails with `pi not found`.** Install pi: `npm install -g @earendil-works/pi-coding-agent`.
+**`bowerbird test` fails with `pi not found`.** Install pi: `npm install -g @earendil-works/pi-coding-agent`.
 
 **`pi (openrouter …) exited with code 1: Connection error.`** No key or no network. Check `OPENROUTER_API_KEY` (or `/login` in pi) and that `pi -p --provider openrouter --model z-ai/glm-5.3 "hi"` works in a terminal.
 
-**`Model "…" not found for provider`.** A model id in `beak.config.yaml` is misspelled. pi would send the request anyway, so Beak treats it as a failure. `pi --list-models openrouter` lists the ids your key can use.
+**`Model "…" not found for provider`.** A model id in `bowerbird.config.yaml` is misspelled. pi would send the request anyway, so bowerbird treats it as a failure. `pi --list-models openrouter` lists the ids your key can use.
 
-**The loop says `CONTINUE` and `next: … test` after a failed step.** One failure gets one retry. Two failures in a row stop the loop with `STOP error`; `beak finalize` then drafts the best round so far. Fix the cause and continue with `/refine <run>`.
+**The loop says `CONTINUE` and `next: … test` after a failed step.** One failure gets one retry. Two failures in a row stop the loop with `STOP error`; `bowerbird finalize` then drafts the best round so far. Fix the cause and continue with `/refine <run>`.
 
 **`the judge's reply was invalid twice`.** The judge model did not return the required JSON. Its replies are in `round-N/runner.json`. Try the other model as judge for that run: `/compose … judge=glm-5.3`.
 
-**`beak score` refuses: "was not written by beak judge" or "changed after beak check ran".** Evidence files are written by scripts only, for the prompt and outputs as they are. Run the step it names again; never edit `checks.json`, `judge.json` or a scorecard by hand.
+**`bowerbird score` refuses: "was not written by bowerbird judge" or "changed after bowerbird check ran".** Evidence files are written by scripts only, for the prompt and outputs as they are. Run the step it names again; never edit `checks.json`, `judge.json` or a scorecard by hand.
 
-**`prompt.md changed after beak test`.** The round's prompt was edited after its outputs were made. Run `beak test` for that round again (or put the change into the next round).
+**`prompt.md changed after bowerbird test`.** The round's prompt was edited after its outputs were made. Run `bowerbird test` for that round again (or put the change into the next round).
 
-**`beak bundle: these blocks have lint errors`.** Run `node tools/beak.mjs lint`, then fix the block through intake.
+**`bowerbird bundle: these blocks have lint errors`.** Run `node tools/bowerbird.mjs lint`, then fix the block through intake.
 
 **`output checks conflict: min_words … is larger than max_words …`.** Two blocks of the run disagree (for example a long-form tone and a customer's 120-word limit). Change one of them, or pick another tone.
 
-**`the loop has not stopped`** from `beak finalize`. Follow `beak loop-status`. To stop early on purpose: `beak finalize <run> --force`.
+**`the loop has not stopped`** from `bowerbird finalize`. Follow `bowerbird loop-status`. To stop early on purpose: `bowerbird finalize <run> --force`.
 
-**`the draft fails N hard checks on its prompt`** from `beak approve`. Usually a placeholder (`[Name]`, `{company}`) or a missing section in an edited draft. Fix `drafts/<task>/<variant>.md` and approve again.
+**`the draft fails N hard checks on its prompt`** from `bowerbird approve`. Usually a placeholder (`[Name]`, `{company}`) or a missing section in an edited draft. Fix `drafts/<task>/<variant>.md` and approve again.
 
 **`warning: not committed`** after approving. The folder is not a git repository, or git has no `user.name` / `user.email`. The approval stands; commit the files it lists yourself.
 
@@ -372,7 +374,7 @@ npm test
 
 Tests never call a model; they use the fake runner. See:
 
-- `plan.md`: what Beak is and how it is built
-- `CLAUDE.md`: conventions for building Beak
+- `plan.md`: what bowerbird is and how it is built
+- `CLAUDE.md`: conventions for building bowerbird
 - `AGENTS.md`: runtime rules for pi
 - `docs/pi-notes.md`: how pi actually behaves (verified), including how test runs are isolated, and the manual smoke tests that still need a real model

@@ -1,8 +1,8 @@
 ---
 id: "TODO: slug, same as the filename (e.g. product-facts)"
 type: context
-version: 1                # set by beak save
-updated: "TODO: YYYY-MM-DD" # set by beak save
+version: 1                # set by bowerbird save
+updated: "TODO: YYYY-MM-DD" # set by bowerbird save
 ---
 
 # TODO: context name

@@ -10,19 +10,19 @@ import { formatFindings, lint, summary } from '../tools/lib/lint.mjs';
 import { loadLibrary } from '../tools/lib/library.mjs';
 
 const REPO = fileURLToPath(new URL('..', import.meta.url));
-const CLI = path.join(REPO, 'tools', 'beak.mjs');
+const CLI = path.join(REPO, 'tools', 'bowerbird.mjs');
 const BROKEN = path.join(REPO, 'test', 'fixtures', 'library-broken');
 
-/** A temp repo with the real beak.config.yaml and a copy of `library`. */
+/** A temp repo with the real bowerbird.config.yaml and a copy of `library`. */
 function tempRepo(library) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'beak-lint-'));
-  fs.copyFileSync(path.join(REPO, 'beak.config.yaml'), path.join(dir, 'beak.config.yaml'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bowerbird-lint-'));
+  fs.copyFileSync(path.join(REPO, 'bowerbird.config.yaml'), path.join(dir, 'bowerbird.config.yaml'));
   fs.cpSync(library, path.join(dir, 'library'), { recursive: true });
   return dir;
 }
 
-function beak(cwd, ...args) {
-  return spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env: { ...process.env, BEAK_RUNNER: '' } });
+function bowerbird(cwd, ...args) {
+  return spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env: { ...process.env, BOWERBIRD_RUNNER: '' } });
 }
 
 test('the example library lints clean', () => {
@@ -43,14 +43,14 @@ test('the example library has what M1 asks for', () => {
   assert.equal(ids('scenario').length, 2);
 });
 
-test('beak lint on the repo exits 0', () => {
-  const r = beak(REPO, 'lint');
+test('bowerbird lint on the repo exits 0', () => {
+  const r = bowerbird(REPO, 'lint');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.equal(r.stdout.trim(), '8 files checked: 0 errors, 0 warnings');
 });
 
 test('broken fixtures fail with clear messages', () => {
-  const r = beak(tempRepo(BROKEN), 'lint');
+  const r = bowerbird(tempRepo(BROKEN), 'lint');
   assert.equal(r.status, 1, r.stdout + r.stderr);
   const expected = [
     'library/customers/no-frontmatter.md:1: error: must start with YAML frontmatter',
@@ -69,10 +69,10 @@ test('broken fixtures fail with clear messages', () => {
     'library/scenarios/wrong-type.md:4: error: version must be a whole number >= 1 (got 0)',
     'library/scenarios/wrong-type.md:5: error: updated must be a date like 2026-11-06 (got "06.11.2026")',
     'library/scenarios/wrong-type.md:6: error: "industry" does not belong in a scenario block (it is a customer field)',
-    'library/tasks/bad-task.md:6: error: consumer "marketing-agent" is not declared in beak.config.yaml (consumers: sales-agent, support-agent)',
+    'library/tasks/bad-task.md:6: error: consumer "marketing-agent" is not declared in bowerbird.config.yaml (consumers: sales-agent, support-agent)',
     'library/tasks/bad-task.md:7: error: output_format must be a non-empty list of section names',
     'library/tasks/bad-task.md:9: error: test_inputs: scenario "missing-scenario" not found',
-    'library/tasks/bad-task.md:9: warning: has 2 test inputs; beak.config.yaml loop.test_inputs is 3',
+    'library/tasks/bad-task.md:9: warning: has 2 test inputs; bowerbird.config.yaml loop.test_inputs is 3',
     'library/tasks/bad-task.md:10: error: test_inputs[1] ("inline-one") needs non-empty "input" text',
     'library/tasks/bad-task.md:12: error: golden "out/sales-agent/bad-task/nowhere.md" not found',
     'library/tasks/bad-task.md:13: error: runtime_vars must be a list of names like lead_name',
@@ -95,8 +95,8 @@ test('broken fixtures fail with clear messages', () => {
 
 test('lint output is sorted and stable', () => {
   const dir = tempRepo(BROKEN);
-  const a = beak(dir, 'lint').stdout;
-  assert.equal(beak(dir, 'lint').stdout, a);
+  const a = bowerbird(dir, 'lint').stdout;
+  assert.equal(bowerbird(dir, 'lint').stdout, a);
   const lines = a.trim().split('\n').slice(0, -1);
   const files = lines.map((l) => l.split(/:(\d+:)? (error|warning): /)[0]);
   assert.deepEqual(files, [...files].sort());
@@ -104,46 +104,46 @@ test('lint output is sorted and stable', () => {
 
 test('linting one file reports only that file, but resolves ids against the whole library', () => {
   const dir = tempRepo(BROKEN);
-  const r = beak(path.join(dir, 'library', 'customers'), 'lint', 'wrong-id.md');
+  const r = bowerbird(path.join(dir, 'library', 'customers'), 'lint', 'wrong-id.md');
   assert.equal(r.status, 1);
   const lines = r.stdout.trim().split('\n');
   assert.ok(lines.slice(0, -1).every((l) => l.startsWith('library/customers/wrong-id.md')), r.stdout);
   assert.ok(!r.stdout.includes('default_tone "ok-tone" not found'), 'ok-tone lives in another folder and must resolve');
   assert.equal(lines.at(-1), '1 file checked: 2 errors, 0 warnings');
 
-  const clean = beak(dir, 'lint', 'library/tones/ok-tone.md');
+  const clean = bowerbird(dir, 'lint', 'library/tones/ok-tone.md');
   assert.equal(clean.status, 0, clean.stdout);
 });
 
 test('lint path errors are usage errors', () => {
-  const r1 = beak(REPO, 'lint', 'nope.md');
+  const r1 = bowerbird(REPO, 'lint', 'nope.md');
   assert.equal(r1.status, 2);
   assert.match(r1.stderr, /nope\.md: no such file or folder/);
-  const r2 = beak(REPO, 'lint', 'tools');
+  const r2 = bowerbird(REPO, 'lint', 'tools');
   assert.equal(r2.status, 2);
   assert.match(r2.stderr, /tools is outside the library \(library\/\)/);
-  const r3 = beak(REPO, 'lint', '--json');
+  const r3 = bowerbird(REPO, 'lint', '--json');
   assert.equal(r3.status, 2);
   assert.match(r3.stderr, /unknown option --json/);
-  assert.equal(beak(REPO, 'lint', '.').status, 0, 'the repo root contains the library, so it lints everything');
+  assert.equal(bowerbird(REPO, 'lint', '.').status, 0, 'the repo root contains the library, so it lints everything');
 });
 
 test('config warnings are part of the lint report', () => {
   const dir = tempRepo(path.join(REPO, 'library'));
-  fs.appendFileSync(path.join(dir, 'beak.config.yaml'), '\ncolour: blue\n');
-  const r = beak(dir, 'lint');
+  fs.appendFileSync(path.join(dir, 'bowerbird.config.yaml'), '\ncolour: blue\n');
+  const r = bowerbird(dir, 'lint');
   assert.equal(r.status, 0);
-  assert.match(r.stdout, /^beak\.config\.yaml: warning: unknown key "colour" is ignored$/m);
+  assert.match(r.stdout, /^bowerbird\.config\.yaml: warning: unknown key "colour" is ignored$/m);
 });
 
 test('a golden path that exists passes', () => {
   const dir = tempRepo(path.join(REPO, 'library'));
   const task = path.join(dir, 'library', 'tasks', 'cold-email.md');
   fs.writeFileSync(task, fs.readFileSync(task, 'utf8').replace('default_tone: friendly-en', 'default_tone: friendly-en\ngolden: out/golden.md'));
-  assert.match(beak(dir, 'lint').stdout, /golden "out\/golden\.md" not found/);
+  assert.match(bowerbird(dir, 'lint').stdout, /golden "out\/golden\.md" not found/);
   fs.mkdirSync(path.join(dir, 'out'));
   fs.writeFileSync(path.join(dir, 'out', 'golden.md'), 'x');
-  assert.equal(beak(dir, 'lint').status, 0);
+  assert.equal(bowerbird(dir, 'lint').status, 0);
 });
 
 test('summary pluralises', () => {

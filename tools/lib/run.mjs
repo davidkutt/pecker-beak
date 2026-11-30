@@ -1,7 +1,7 @@
 // Run folders (plan.md §6): runs/<run-id>/ with bundle.md, rubric.json, meta.json, inputs.json and round-N/.
 import fs from 'node:fs';
 import path from 'node:path';
-import { BeakError, readJson, relPath, sha256, writeJson } from './util.mjs';
+import { BowerbirdError, readJson, relPath, sha256, writeJson } from './util.mjs';
 
 export const RUN_ID_RE = /^\d{8}-\d{4}-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -45,22 +45,22 @@ export function listRounds(dir) {
 /** "3" → 3. Throws a usage error for anything that is not a whole number >= 0. */
 export function parseRound(arg) {
   if (typeof arg !== 'string' || !/^(0|[1-9]\d*)$/.test(arg)) {
-    throw new BeakError(`round must be a whole number >= 0 (got ${arg === undefined ? 'nothing' : JSON.stringify(arg)})`, 2);
+    throw new BowerbirdError(`round must be a whole number >= 0 (got ${arg === undefined ? 'nothing' : JSON.stringify(arg)})`, 2);
   }
   return Number(arg);
 }
 
 /**
  * Find a run from a run id or a path to its folder (runs/<id>, runs/<id>/, an absolute path).
- * Returns { id, dir }. Throws BeakError if there is no such run.
+ * Returns { id, dir }. Throws BowerbirdError if there is no such run.
  */
 export function findRun(config, arg, cwd = process.cwd()) {
-  if (!arg) throw new BeakError('give the run id (beak bundle printed it; beak status lists recent runs)', 2);
+  if (!arg) throw new BowerbirdError('give the run id (bowerbird bundle printed it; bowerbird status lists recent runs)', 2);
   const candidates = [path.join(config.dirs.runs, arg), path.resolve(cwd, arg)];
   for (const dir of candidates) {
     if (fs.existsSync(path.join(dir, RUN_FILES.meta))) return { id: path.basename(dir), dir };
   }
-  throw new BeakError(`no run "${arg}" (looked for ${relPath(config.root, path.join(config.dirs.runs, arg))}/${RUN_FILES.meta})`);
+  throw new BowerbirdError(`no run "${arg}" (looked for ${relPath(config.root, path.join(config.dirs.runs, arg))}/${RUN_FILES.meta})`);
 }
 
 /** Load a run's script-written files. */
@@ -70,12 +70,12 @@ export function loadRun(config, arg, cwd) {
     const file = path.join(dir, name);
     if (!fs.existsSync(file)) {
       if (fallback !== undefined) return fallback;
-      throw new BeakError(`${relPath(config.root, file)} is missing; this run folder was not made by beak bundle`);
+      throw new BowerbirdError(`${relPath(config.root, file)} is missing; this run folder was not made by bowerbird bundle`);
     }
     try {
       return readJson(file);
     } catch (err) {
-      throw new BeakError(`${relPath(config.root, file)} is not valid JSON (${err.message})`);
+      throw new BowerbirdError(`${relPath(config.root, file)} is not valid JSON (${err.message})`);
     }
   };
   return {

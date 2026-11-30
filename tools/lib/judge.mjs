@@ -1,4 +1,4 @@
-// `beak judge <run> <round>` (plan.md §6, §7): a fresh runner call with tools/prompts/judge.md, the criteria,
+// `bowerbird judge <run> <round>` (plan.md §6, §7): a fresh runner call with tools/prompts/judge.md, the criteria,
 // the prompt and the outputs. The reply must be strict JSON (validated here, one retry when it is not).
 // A pass without a verbatim evidence quote from the output counts as a fail.
 import fs from 'node:fs';
@@ -8,9 +8,9 @@ import { findRoot, loadConfig } from './config.mjs';
 import { requireTested, roundDigest } from './checks.mjs';
 import { ROUND_FILES, allCriteria, clearAfter, loadRun, outputPath, parseRound, recordAttempt, roundDir } from './run.mjs';
 import { RunnerError, getRunner } from './runner.mjs';
-import { BeakError, command, fenced, plural, relPath, writeJson } from './util.mjs';
+import { BowerbirdError, command, fenced, plural, relPath, writeJson } from './util.mjs';
 
-const USAGE = 'Usage: beak judge <run> <round>';
+const USAGE = 'Usage: bowerbird judge <run> <round>';
 export const JUDGE_PROMPT = fileURLToPath(new URL('../prompts/judge.md', import.meta.url));
 const MAX_TOP_ISSUES = 3;
 
@@ -169,7 +169,7 @@ export async function judgeRound({ config, run, round, runner }) {
   requireTested(config, run, round);
   const dir = roundDir(run.dir, round);
   if (fs.existsSync(path.join(dir, ROUND_FILES.scorecardJson))) {
-    throw new BeakError(`round ${round} is already scored; a new prompt goes into round-${round + 1}/`);
+    throw new BowerbirdError(`round ${round} is already scored; a new prompt goes into round-${round + 1}/`);
   }
   const prompt = fs.readFileSync(path.join(dir, ROUND_FILES.prompt), 'utf8');
   const outputs = Object.fromEntries(run.inputs.map((i) => [i.id, fs.readFileSync(outputPath(run.dir, round, i), 'utf8')]));
@@ -211,7 +211,7 @@ export async function judgeRound({ config, run, round, runner }) {
   clearAfter(run.dir, round, 'judge');
   const agg = aggregateSamples({ samples: results.map((r) => r.value), pairs, criteria, inputs: run.inputs, outputs });
   const judge = {
-    generator: 'beak judge',
+    generator: 'bowerbird judge',
     run: run.id,
     round,
     judge: model,
@@ -230,13 +230,13 @@ export async function judgeRound({ config, run, round, runner }) {
 }
 
 export const judgeCommand = command('judge', USAGE, async (args, io, { cwd = process.cwd(), env = process.env, runner } = {}) => {
-  if (args.length !== 2) throw new BeakError('give the run id and the round number', 2);
+  if (args.length !== 2) throw new BowerbirdError('give the run id and the round number', 2);
   const round = parseRound(args[1]);
   const { config } = loadConfig({ root: findRoot(cwd), env });
   const run = loadRun(config, args[0], cwd);
   const result = await judgeRound({ config, run, round, runner: runner ?? getRunner(config, env) });
   if (!result.ok) {
-    io.err.write(`beak judge: ${result.error}\nrun beak loop-status ${run.id} to see what to do\n`);
+    io.err.write(`bowerbird judge: ${result.error}\nrun bowerbird loop-status ${run.id} to see what to do\n`);
     return 1;
   }
   const { judge } = result;
@@ -252,6 +252,6 @@ export const judgeCommand = command('judge', USAGE, async (args, io, { cwd = pro
     io.out.write(`  FAIL ${c.id}${c.must ? ' [must]' : ''}: ${where}\n`);
   }
   io.out.write(`wrote ${relPath(config.root, path.join(roundDir(run.dir, round), ROUND_FILES.judge))}\n`);
-  io.out.write(`next: node tools/beak.mjs score ${run.id} ${round}\n`);
+  io.out.write(`next: node tools/bowerbird.mjs score ${run.id} ${round}\n`);
   return 0;
 });
